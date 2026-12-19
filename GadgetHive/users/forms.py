@@ -24,14 +24,35 @@ class CustomUserCreationForm(UserCreationForm):
 
 
 class ProfileForm(forms.ModelForm):
+    """Edits the profile fields and, optionally, the account's username."""
+    username = forms.CharField(max_length=150, help_text="Letters, digits and @/./+/-/_ only.")
+
     class Meta:
         model = UserProfile
-        fields = ("phone", "address", "city", "state", "pincode")
+        fields = ("username", "phone", "address", "city", "state", "pincode")
+
+    field_order = ["username", "phone", "address", "city", "state", "pincode"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.user = self.instance.user
+        self.fields["username"].initial = self.user.username
+        self.fields["username"].validators.extend(User._meta.get_field("username").validators)
         for field in self.fields.values():
             field.widget.attrs.update({"class": "form-control"})
+
+    def clean_username(self):
+        username = self.cleaned_data["username"].strip()
+        if User.objects.filter(username__iexact=username).exclude(pk=self.user.pk).exists():
+            raise forms.ValidationError("That username is already taken.")
+        return username
+
+    def save(self, commit=True):
+        profile = super().save(commit=commit)
+        if commit and self.user.username != self.cleaned_data["username"]:
+            self.user.username = self.cleaned_data["username"]
+            self.user.save(update_fields=["username"])
+        return profile
 
     def clean_pincode(self):
         pincode = self.cleaned_data["pincode"].strip()

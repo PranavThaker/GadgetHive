@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from store.models import Product
+from dashboard.decorators import customers_only
 from .models import CartItem
+from .utils import refreshes_cart_count
 
 
 def _get_owner(request):
@@ -14,6 +16,8 @@ def _get_owner(request):
 
 
 @require_POST
+@customers_only
+@refreshes_cart_count
 def add_to_cart(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
     if product.stock < 1:
@@ -42,6 +46,8 @@ def add_to_cart(request, product_id):
 
 
 @require_POST
+@customers_only
+@refreshes_cart_count
 def update_cart(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, **_get_owner(request))
     try:
@@ -62,6 +68,8 @@ def update_cart(request, item_id):
 
 
 @require_POST
+@customers_only
+@refreshes_cart_count
 def remove_from_cart(request, item_id):
     item = get_object_or_404(CartItem, id=item_id, **_get_owner(request))
     product_name = item.product.name
@@ -71,6 +79,8 @@ def remove_from_cart(request, item_id):
 
 
 @require_POST
+@customers_only
+@refreshes_cart_count
 def clear_cart(request):
     items_count, _ = CartItem.objects.filter(**_get_owner(request)).delete()
     if items_count:
@@ -80,6 +90,7 @@ def clear_cart(request):
     return redirect("cart:detail")
 
 
+@customers_only
 def cart_detail(request):
     owner = _get_owner(request)
     items = CartItem.objects.filter(**owner).select_related("product", "product__category")

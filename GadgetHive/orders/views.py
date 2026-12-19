@@ -14,6 +14,7 @@ from store.models import Product
 from store.notifications import notify_low_stock
 from cart.models import CartItem
 from users.models import UserProfile
+from dashboard.decorators import customers_only
 from .models import Order, OrderItem
 
 COD_LIMIT = Decimal("10000")
@@ -31,7 +32,9 @@ def _render_checkout(request, items, total, profile, missing_address):
 
 
 @login_required
+@customers_only
 def checkout(request):
+
     items = list(CartItem.objects.filter(user=request.user).select_related("product", "product__category"))
     if not items:
         messages.warning(request, 'Your cart is empty! Please add some products before checkout.')
@@ -86,6 +89,7 @@ def checkout(request):
             order.total = order_total
             order.save(update_fields=["total"])
             CartItem.objects.filter(user=request.user).delete()
+            request.session["cart_count"] = 0
             low = [p for p in products.values() if p.stock <= settings.LOW_STOCK_THRESHOLD]
             if low:
                 transaction.on_commit(lambda: notify_low_stock(low))
@@ -93,39 +97,42 @@ def checkout(request):
         messages.error(request, f'{exc} Please update your cart.')
         return redirect("cart:detail")
 
-    messages.success(request, f'Order #{order.id} placed successfully! Total: ₹{order_total:,.2f}')
-    return redirect("orders:success", pk=order.pk)
+    messages.success(request, f'Order {order.reference} placed successfully! Total: ₹{order_total:,.2f}')
+    return redirect("orders:success", ref=order.reference)
 
 
 @login_required
+@customers_only
 def order_list(request):
     orders = Order.objects.filter(user=request.user).order_by("-created_at")
     return render(request, "orders/list.html", {"orders": orders})
 
 
 @login_required
-def order_detail(request, pk):
-    order = get_object_or_404(Order.objects.prefetch_related("items__product"), pk=pk, user=request.user)
+@customers_only
+def order_detail(request, ref):
+    order = get_object_or_404(Order.objects.prefetch_related("items__product"), reference=ref, user=request.user)
     return render(request, "orders/detail.html", {"order": order})
 
 
 @login_required
-def order_success(request, pk):
-    order = get_object_or_404(Order, pk=pk, user=request.user)
+@customers_only
+def order_success(request, ref):
+    order = get_object_or_404(Order, reference=ref, user=request.user)
     return render(request, "orders/success.html", {"order": order})
 
 
 @login_required
 @require_POST
-def order_cancel(request, pk):
+def order_cancel(request, ref):
     with transaction.atomic():
-        order = get_object_or_404(Order.objects.select_for_update(), pk=pk, user=request.user)
+        order = get_object_or_404(Order.objects.select_for_update(), reference=ref, user=request.user)
         if order.status not in Order.CANCELLABLE_STATUSES:
-            messages.error(request, f'Order #{order.id} can no longer be cancelled.')
-            return redirect("orders:detail", pk=order.pk)
+            messages.error(request, f'Order {order.reference} can no longer be cancelled.')
+            return redirect("orders:detail", ref=order.reference)
         for item in order.items.select_related("product"):
             Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
         order.status = "cancelled"
         order.save(update_fields=["status"])
-    messages.success(request, f'Order #{order.id} has been cancelled.')
-    return redirect("orders:detail", pk=order.pk)
+    messages.success(request, f'Order {order.reference} has been cancelled.')
+    return redirect("orders:detail", ref=order.reference)

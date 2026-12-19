@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'store',
     'users.apps.UsersConfig',
     'cart',
+    'dashboard',
 ]
 
 MIDDLEWARE = [

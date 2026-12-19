@@ -16,6 +16,7 @@ from django.utils.text import slugify
 from store.models import Category, Product, ProductImage
 
 from ._catalog_art import COLORS, DRAWERS, render
+from ._catalog_specs import build_specs
 
 PHONE_COLORS = ["Midnight Black", "Ocean Blue", "Titanium Grey", "Sunset Orange", "Lavender", "Forest Green", "Starlight White", "Coral Red"]
 LAPTOP_COLORS = ["Silver", "Graphite", "Midnight Black", "Starlight White", "Navy Blue"]
@@ -222,6 +223,7 @@ class Command(BaseCommand):
                 feats = rng.sample(FEATURES[kind], k=min(3, len(FEATURES[kind])))
                 desc = f"{brand} {line}{' ' + variant if variant else ''} in {color}. " + ". ".join(feats) + "."
                 product = Product(category=category, name=name, slug=pslug, brand=brand, description=desc,
+                                  specifications=build_specs(kind, name, brand, rng),
                                   price=price, compare_price=compare, stock=stock, is_active=True)
                 seed = rng.randint(0, 9999)
                 product.image.save(f"{pslug}.svg", svg_file(kind, color, 0, seed), save=False)
@@ -230,6 +232,16 @@ class Command(BaseCommand):
                 made += 1
                 created += 1
             self.stdout.write(f"{slug}: +{made}")
+
+        # Backfill specifications for products that have none (e.g. the original seed data).
+        spec_rng = random.Random(opts["seed"] + 1)
+        filled = 0
+        for product in Product.objects.select_related("category").filter(specifications={}):
+            kind = infer_type(product.name, product.category.slug)
+            product.specifications = build_specs(kind, product.name, product.brand, spec_rng)
+            product.save(update_fields=["specifications"])
+            filled += 1
+        self.stdout.write(f"Specifications added to {filled} products")
 
         # Give every product that still has a single image a gallery too.
         upgraded = 0

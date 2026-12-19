@@ -12,18 +12,18 @@
                 </div>
 
                 <h1 class="page-title text-success">Order Placed Successfully!</h1>
-                <p class="lead mb-4">Your order #{{ order.id }} has been placed and is being processed.</p>
+                <p class="lead mb-4">Your order {{ order.reference }} has been placed and is being processed.</p>
 
                 <div class="alert alert-info" role="alert">
                     <i class="bi bi-info-circle me-2"></i>
                     <strong>Order Details:</strong><br>
-                    Order ID: #{{ order.id }}<br>
+                    Order ref: {{ order.reference }}<br>
                     Total Amount: ₹{{ order.total|floatformat:2|intcomma }}<br>
                     Payment Method: {{ order.get_payment_method_display }}
                 </div>
 
                 <div class="d-grid gap-2 d-md-block">
-                    <a href="{% url 'orders:detail' order.pk %}" class="btn btn-primary btn-lg me-md-2">
+                    <a href="{% url 'orders:detail' order.reference %}" class="btn btn-primary btn-lg me-md-2">
                         <i class="bi bi-eye me-2"></i>View Order Details
                     </a>
                     <a href="{% url 'orders:list' %}" class="btn btn-outline-primary btn-lg">

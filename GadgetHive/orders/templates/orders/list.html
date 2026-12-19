@@ -22,7 +22,7 @@
                                 <i class="bi bi-box-seam display-6 text-primary"></i>
                             </div>
                             <div>
-                                <h6 class="mb-1 fw-bold">Order #{{ o.id }}</h6>
+                                <h6 class="mb-1 fw-bold">Order {{ o.reference }}</h6>
                                 <small class="text-muted">{{ o.created_at|date:"M d, Y" }}</small>
                             </div>
                         </div>
@@ -55,7 +55,7 @@
                     </div>
                     <div class="col-md-2">
                         <div class="text-md-end">
-                            <a href="{% url 'orders:detail' o.pk %}" class="btn btn-outline-primary btn-sm">
+                            <a href="{% url 'orders:detail' o.reference %}" class="btn btn-outline-primary btn-sm">
                                 <i class="bi bi-eye me-1"></i>View
                             </a>
                         </div>

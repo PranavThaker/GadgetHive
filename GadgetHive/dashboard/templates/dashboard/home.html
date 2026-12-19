@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard — GadgetHive{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-3">
+    <div>
+        <h1 class="page-title mb-1">Store Dashboard</h1>
+        <p class="text-muted mb-0">Sales and activity at a glance &middot; updated {{ generated_at|date:"H:i" }} UTC &middot; <a href="?period={{ period }}&refresh=1">Refresh</a></p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% for p in periods %}
+        <a href="?period={{ p }}" class="chip {% if period == p %}active{% endif %}">{% if p == 'all' %}All time{% elif p == '365' %}1 year{% else %}{{ p }} days{% endif %}</a>
+        {% endfor %}
+    </div>
+</div>
+{% include "dashboard/_tabs.html" %}
+
+{% comment %}Change vs the previous period of equal length{% endcomment %}
+<div class="stat-grid">
+    <div class="stat-card"><span>Revenue</span><strong>₹{{ stats.revenue|floatformat:0|intcomma }}</strong>
+        <small>{% if deltas.revenue is not None %}<b class="delta {% if deltas.revenue >= 0 %}up{% else %}down{% endif %}">{% if deltas.revenue >= 0 %}▲{% else %}▼{% endif %} {% if deltas.revenue > 999 %}999+{% else %}{{ deltas.revenue|floatformat:1 }}{% endif %}%</b> vs previous {{ days }} days{% else %}{{ stats.sales_count }} sale{{ stats.sales_count|pluralize }}{% endif %}</small></div>
+    <div class="stat-card"><span>Orders</span><strong>{{ stats.orders|intcomma }}</strong>
+        <small>{% if deltas.orders is not None %}<b class="delta {% if deltas.orders >= 0 %}up{% else %}down{% endif %}">{% if deltas.orders >= 0 %}▲{% else %}▼{% endif %} {% if deltas.orders > 999 %}999+{% else %}{{ deltas.orders|floatformat:1 }}{% endif %}%</b> vs previous{% else %}{{ stats.cancelled }} cancelled{% endif %}</small></div>
+    <div class="stat-card"><span>Avg. order value</span><strong>₹{{ stats.avg_order|floatformat:0|intcomma }}</strong>
+        <small>{% if deltas.avg_order is not None %}<b class="delta {% if deltas.avg_order >= 0 %}up{% else %}down{% endif %}">{% if deltas.avg_order >= 0 %}▲{% else %}▼{% endif %} {% if deltas.avg_order > 999 %}999+{% else %}{{ deltas.avg_order|floatformat:1 }}{% endif %}%</b> vs previous{% else %}{{ stats.units|intcomma }} units sold{% endif %}</small></div>
+    <div class="stat-card"><span>Customers</span><strong>{{ stats.customers|intcomma }}</strong><small>{{ stats.new_customers }} new &middot; {{ stats.buyers }} bought</small></div>
+    <div class="stat-card"><span>Active products</span><strong>{{ stats.products|intcomma }}</strong><small>{% if stats.low_stock %}<a href="{% url 'dashboard:products' %}?state=low">{{ stats.low_stock }} low on stock</a>{% else %}stock levels healthy{% endif %}</small></div>
+</div>
+<div class="stat-grid stat-grid-sm mt-3">
+    <div class="stat-card"><span>Fulfilment rate</span><strong>{{ stats.fulfil_rate }}%</strong><small>orders completed</small></div>
+    <div class="stat-card"><span>Cancellation rate</span><strong>{{ stats.cancel_rate }}%</strong><small>{{ stats.cancelled }} order{{ stats.cancelled|pluralize }}</small></div>
+    <div class="stat-card"><span>Repeat customers</span><strong>{{ stats.repeat_rate }}%</strong><small>of buyers ordered 2+ times</small></div>
+    <div class="stat-card"><span>Units per order</span><strong>{{ stats.units_per_order }}</strong><small>{{ stats.units|intcomma }} units total</small></div>
+    <div class="stat-card"><span>Inventory value</span><strong>₹{{ inventory.value|floatformat:0|intcomma }}</strong><small>{{ inventory.out }} out of stock</small></div>
+</div>
+
+<div class="row g-4 mt-1">
+    <div class="col-lg-8">
+        <section class="card p-4 h-100">
+            <div class="d-flex justify-content-between flex-wrap gap-2 mb-1">
+                <h2 class="h5 mb-0">Revenue</h2>
+                {% if best and best.total %}<span class="text-muted small">Best {{ chart_unit }}: <strong>{{ best.label }}</strong> &middot; {{ best.revenue_text }}</span>{% endif %}
+            </div>
+            <p class="text-muted small mb-3">Sales per {{ chart_unit }} &middot; hover a bar for a quick look, click it for the full breakdown &middot; cancelled orders excluded</p>
+            <div class="chart" data-chart data-unit="{{ chart_unit }}" data-url="{% url 'dashboard:period' %}">
+                <div class="chart-axis" aria-hidden="true">
+                    {% for t in ticks %}<span style="bottom: {{ t.pct }}%">{{ t.label }}</span>{% endfor %}
+                </div>
+                <div class="chart-plot">
+                    {% for t in ticks %}<i class="chart-grid" style="bottom: {{ t.pct }}%"></i>{% endfor %}
+                    <div class="bar-chart" role="img" aria-label="Revenue per {{ chart_unit }}">
+                        {% for p in series %}
+                        <div class="bar" tabindex="0" data-label="{{ p.label }}" data-revenue="{{ p.revenue_text }}" data-orders="{{ p.orders }}" data-start="{{ p.iso }}" role="button" aria-label="{{ p.label }}: {{ p.revenue_text }}, {{ p.orders }} orders. Show details"><span style="height: {{ p.pct }}%"></span></div>
+                        {% endfor %}
+                    </div>
+                    <div class="chart-tip" role="tooltip" hidden></div>
+                </div>
+            </div>
+            <div class="chart-x"><span>{{ series.0.label }}</span>{% with last=series|last %}<span>{{ last.label }}</span>{% endwith %}</div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Orders by status</h2>
+            {% for s in status_breakdown %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ s.label }}</span><span><strong>{{ s.count }}</strong> <span class="text-muted small">{{ s.pct }}%</span></span></div>
+                <div class="meter"><span class="meter-{{ s.code }}" style="width: {{ s.pct }}%"></span></div>
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="col-12" data-bucket-wrap hidden>
+        <section class="card p-4" data-bucket-panel aria-live="polite" id="bucket-panel"></section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-1">Orders by weekday</h2>
+            <p class="text-muted small mb-3">{% if busiest %}Busiest day: <strong>{{ busiest }}</strong>{% else %}No data yet{% endif %}</p>
+            <div class="mini-columns">
+                {% for d in weekdays %}
+                <div class="mini-col" title="{{ d.label }}: {{ d.count }} orders"><span class="mini-val">{{ d.count }}</span><i style="height: {{ d.pct }}%"></i><span class="mini-label">{{ d.label }}</span></div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Order value</h2>
+            {% for r in value_rows %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ r.label }}</span><strong>{{ r.count }}</strong></div>
+                <div class="meter"><span class="meter-processing" style="width: {{ r.pct }}%"></span></div>
+            </div>
+            {% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Payment methods</h2>
+            {% for p in payments %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ p.label }} <span class="text-muted small">&middot; {{ p.count }} order{{ p.count|pluralize }}</span></span><strong>₹{{ p.total|floatformat:0|intcomma }}</strong></div>
+                <div class="meter"><span class="meter-completed" style="width: {{ p.pct }}%"></span></div>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No data yet.</p>{% endfor %}
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Top products by revenue</h2>
+            {% for p in top_products %}
+            <div class="rank-row"><span class="rank">{{ forloop.counter }}</span>
+                <div class="rank-main"><a href="{% url 'store:product_detail' p.product__slug %}">{{ p.product__name }}</a><small class="text-muted">{{ p.units }} sold</small></div>
+                <strong>₹{{ p.revenue|floatformat:0|intcomma }}</strong></div>
+            {% empty %}<p class="text-muted mb-0">No sales in this period yet.</p>{% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Best sellers by units</h2>
+            {% for p in top_by_units %}
+            <div class="rank-row"><span class="rank">{{ forloop.counter }}</span>
+                <div class="rank-main"><a href="{% url 'store:product_detail' p.product__slug %}">{{ p.product__name }}</a></div>
+                <strong>{{ p.units }} unit{{ p.units|pluralize }}</strong></div>
+            {% empty %}<p class="text-muted mb-0">No sales in this period yet.</p>{% endfor %}
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Revenue by category</h2>
+            {% for c in top_categories %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ c.product__category__name }} <span class="text-muted small">{{ c.share }}%</span></span><strong>₹{{ c.revenue|floatformat:0|intcomma }}</strong></div>
+                <div class="meter"><span class="meter-completed" style="width: {{ c.pct }}%"></span></div>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No sales in this period yet.</p>{% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Top brands</h2>
+            {% for b in top_brands %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ b.product__brand }} <span class="text-muted small">&middot; {{ b.units }} sold</span></span><strong>₹{{ b.revenue|floatformat:0|intcomma }}</strong></div>
+                <div class="meter"><span class="meter-processing" style="width: {{ b.pct }}%"></span></div>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No sales in this period yet.</p>{% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Top cities</h2>
+            {% for c in top_cities %}
+            <div class="meter-row">
+                <div class="d-flex justify-content-between"><span>{{ c.user__profile__city }} <span class="text-muted small">&middot; {{ c.n }} order{{ c.n|pluralize }}</span></span><strong>₹{{ c.t|floatformat:0|intcomma }}</strong></div>
+                <div class="meter"><span class="meter-pending" style="width: {{ c.pct }}%"></span></div>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No address data yet.</p>{% endfor %}
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-3">Best customers</h2>
+            {% for c in top_customers %}
+            <div class="rank-row"><span class="rank">{{ forloop.counter }}</span><div class="rank-main"><span>{{ c.user__username }}</span><small class="text-muted">{{ c.orders }} order{{ c.orders|pluralize }}</small></div><strong>₹{{ c.spent|floatformat:0|intcomma }}</strong></div>
+            {% empty %}<p class="text-muted mb-0">No data yet.</p>{% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="h5 mb-0">Low stock</h2><a href="{% url 'dashboard:products' %}?state=low" class="small">View all</a></div>
+            {% for p in low_stock %}
+            <div class="rank-row"><div class="rank-main"><a href="{% url 'store:product_edit' p.pk %}">{{ p.name }}</a></div><span class="stock-pill {% if p.stock == 0 %}out{% else %}low{% endif %}">{{ p.stock }} left</span></div>
+            {% empty %}<p class="text-muted mb-0">Nothing running low (threshold {{ threshold }}).</p>{% endfor %}
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h2 class="h5 mb-1">Not selling</h2>
+            <p class="text-muted small mb-3">{{ inventory.unsold }} in-stock product{{ inventory.unsold|pluralize }} with no sales in this period</p>
+            {% for p in stagnant %}
+            <div class="rank-row"><div class="rank-main"><a href="{% url 'store:product_edit' p.pk %}">{{ p.name }}</a></div><span class="text-muted small">{{ p.stock }} in stock</span></div>
+            {% empty %}<p class="text-muted mb-0">Every product with stock has sold.</p>{% endfor %}
+        </section>
+    </div>
+
+    <div class="col-12">
+        <section class="card">
+            <div class="card-header d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Recent orders</h2><a href="{% url 'dashboard:orders' %}" class="small">View all</a></div>
+            <div class="card-body p-0"><div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th></tr></thead>
+                    <tbody>
+                    {% for o in recent %}
+                    <tr><td><a href="{% url 'dashboard:order_detail' o.reference %}" class="font-mono">{{ o.reference }}</a></td><td>{{ o.user.username }}</td><td>{{ o.created_at|date:"M d, Y H:i" }}</td><td>₹{{ o.total|floatformat:2|intcomma }}</td><td><span class="status-pill s-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>
+                    {% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No orders yet.</td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div></div>
+        </section>
+    </div>
+</div>
+
+<script>
+(function () {
+  document.querySelectorAll('[data-chart]').forEach(function (chart) {
+    var plot = chart.querySelector('.chart-plot');
+    var tip = chart.querySelector('.chart-tip');
+    function show(bar) {
+      tip.innerHTML = '<strong></strong><span></span><span></span>';
+      tip.children[0].textContent = bar.dataset.label;
+      tip.children[1].textContent = 'Revenue: ' + bar.dataset.revenue;
+      tip.children[2].textContent = 'Orders: ' + bar.dataset.orders;
+      tip.hidden = false;
+      var p = plot.getBoundingClientRect(), b = bar.getBoundingClientRect();
+      var x = b.left - p.left + b.width / 2, w = tip.offsetWidth;
+      x = Math.max(w / 2 + 4, Math.min(p.width - w / 2 - 4, x));
+      tip.style.left = x + 'px';
+      tip.style.bottom = (p.bottom - b.top + 8) + 'px';
+      bar.classList.add('is-hover');
+    }
+    function hide() { tip.hidden = true; chart.querySelectorAll('.is-hover').forEach(function (b) { b.classList.remove('is-hover'); }); }
+    var panel = document.querySelector('[data-bucket-panel]');
+    var wrap = document.querySelector('[data-bucket-wrap]');
+    var selected = null;
+    function closePanel() {
+      wrap.hidden = true; panel.innerHTML = '';
+      if (selected) { selected.classList.remove('is-selected'); selected = null; }
+    }
+    function select(bar) {
+      if (selected === bar) { closePanel(); return; }
+      if (selected) selected.classList.remove('is-selected');
+      selected = bar; bar.classList.add('is-selected');
+      wrap.hidden = false; panel.innerHTML = '<p class="text-muted mb-0">Loading…</p>';
+      fetch(chart.dataset.url + '?unit=' + encodeURIComponent(chart.dataset.unit) + '&start=' + encodeURIComponent(bar.dataset.start),
+            { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(function (html) {
+          if (selected !== bar) return;
+          panel.innerHTML = html;
+          var close = panel.querySelector('[data-bucket-close]');
+          if (close) close.addEventListener('click', closePanel);
+          panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        })
+        .catch(function () { panel.innerHTML = '<p class="text-danger mb-0">Could not load details. Please try again.</p>'; });
+    }
+    chart.querySelectorAll('.bar').forEach(function (bar) {
+      bar.addEventListener('click', function () { select(bar); });
+      bar.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(bar); } });
+      bar.addEventListener('mouseenter', function () { show(bar); });
+      bar.addEventListener('focus', function () { show(bar); });
+      bar.addEventListener('mouseleave', hide);
+      bar.addEventListener('blur', hide);
+    });
+  });
+})();
+</script>
+{% endblock %}

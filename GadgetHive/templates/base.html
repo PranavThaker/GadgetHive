@@ -59,14 +59,15 @@
             <nav class="gh-nav" aria-label="Main">
                 <a href="{{ home_url }}" {% if request.path == home_url %}class="active" aria-current="page"{% endif %}>Home</a>
                 <a href="{{ products_url }}" {% if request.path == products_url %}class="active" aria-current="page"{% endif %}>Products</a>
+                {% if user.is_staff %}
+                <a href="{% url 'dashboard:home' %}" {% if '/manage/' in request.path %}class="active" aria-current="page"{% endif %}>Dashboard{% if low_stock_count %} <span class="gh-count warn" title="Products low on stock">{{ low_stock_count }}</span>{% endif %}</a>
+                {% else %}
                 <a href="{{ cart_url }}" {% if request.path == cart_url %}class="active" aria-current="page"{% endif %}>Cart
                     {% if cart_count %}<span class="gh-count">{{ cart_count }}</span>{% endif %}</a>
                 <a href="{{ orders_url }}" {% if request.path == orders_url %}class="active" aria-current="page"{% endif %}>Orders</a>
                 {% if user.is_authenticated %}
                 <a href="{{ wishlist_url }}" {% if request.path == wishlist_url %}class="active" aria-current="page"{% endif %}>Wishlist</a>
                 {% endif %}
-                {% if user.is_staff %}
-                <a href="/admin/">Admin{% if low_stock_count %} <span class="gh-count warn" title="Products low on stock">{{ low_stock_count }}</span>{% endif %}</a>
                 {% endif %}
             </nav>
         </div>
@@ -112,8 +113,12 @@
                 <ul>
                     <li><a href="{{ home_url }}">Home</a></li>
                     <li><a href="{{ products_url }}">All Products</a></li>
+                    {% if user.is_staff %}
+                    <li><a href="{% url 'dashboard:home' %}">Dashboard</a></li>
+                    {% else %}
                     <li><a href="{{ cart_url }}">Cart</a></li>
                     <li><a href="{{ orders_url }}">Orders</a></li>
+                    {% endif %}
                 </ul>
             </div>
         </div>

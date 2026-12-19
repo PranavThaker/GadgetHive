@@ -1,16 +1,20 @@
-from django.db.models import Sum
-
-from .models import CartItem
+from .utils import SESSION_KEY, sync_cart_count
 
 
 def cart_count(request):
-    """Total quantity in the current visitor's cart, for the nav badge."""
+    """Total quantity in the visitor's cart for the nav badge.
+
+    The number lives in the session and is refreshed whenever the cart changes, so ordinary
+    page views cost no extra database query.
+    """
     user = getattr(request, "user", None)
+    if user is not None and user.is_staff:
+        return {}  # staff accounts don't shop and the badge isn't shown
+    session = getattr(request, "session", None)
+    if session is None:
+        return {"cart_count": 0}
+    if SESSION_KEY in session:
+        return {"cart_count": session[SESSION_KEY]}
     if user is not None and user.is_authenticated:
-        qs = CartItem.objects.filter(user=user)
-    else:
-        key = request.session.session_key if hasattr(request, "session") else None
-        if not key:
-            return {"cart_count": 0}
-        qs = CartItem.objects.filter(session_key=key, user__isnull=True)
-    return {"cart_count": qs.aggregate(n=Sum("quantity"))["n"] or 0}
+        return {"cart_count": sync_cart_count(request)}
+    return {"cart_count": 0}  # guest with an empty/new session

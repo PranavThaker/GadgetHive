@@ -8,14 +8,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from dashboard.decorators import customers_only, staff_required
 from .forms import ProductForm, ReviewForm
-from .models import Category, Product, Review, WishlistItem
+from .models import Category, Product, ProductImage, Review, WishlistItem
 
 PAGE_SIZE = 12
 
 
-def staff_required(view_func):
-    return user_passes_test(lambda u: u.is_staff)(view_func)
 
 
 def _paginate(request, queryset):
@@ -137,6 +136,7 @@ def add_review(request, slug):
 
 
 @login_required
+@customers_only
 @require_POST
 def toggle_wishlist(request, product_id):
     product = get_object_or_404(Product, id=product_id, is_active=True)
@@ -153,6 +153,7 @@ def toggle_wishlist(request, product_id):
 
 
 @login_required
+@customers_only
 def wishlist(request):
     items = WishlistItem.objects.filter(user=request.user, product__is_active=True).select_related("product", "product__category")
     return render(request, "store/wishlist.html", {"items": items})
@@ -165,8 +166,12 @@ def product_edit(request, pk):
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
             form.save()
+            product.images.filter(pk__in=request.POST.getlist("remove_images")).delete()
+            next_pos = (product.images.order_by("-position").values_list("position", flat=True).first() or 0) + 1
+            for offset, upload in enumerate(request.FILES.getlist("extra_images")):
+                ProductImage.objects.create(product=product, image=upload, position=next_pos + offset)
             messages.success(request, "Product updated.")
-            return redirect("store:product_detail", slug=product.slug)
+            return redirect("dashboard:products")
     else:
         form = ProductForm(instance=product)
-    return render(request, "store/product_detail_admin.html", {"form": form, "product": product})
+    return render(request, "store/product_detail_admin.html", {"form": form, "product": product, "section": "products"})

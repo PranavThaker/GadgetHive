@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Orders — Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title mb-3">Orders</h1>
+{% include "dashboard/_tabs.html" %}
+
+{% if date_from or date_to %}
+<div class="alert alert-info d-flex align-items-center justify-content-between py-2" role="status">
+    <span><i class="bi bi-calendar-event me-2"></i>Showing orders placed {% if date_from and date_to and date_from == date_to %}on {{ date_from|date:"M d, Y" }}{% else %}{% if date_from %}from {{ date_from|date:"M d, Y" }}{% endif %} {% if date_to %}to {{ date_to|date:"M d, Y" }}{% endif %}{% endif %}</span>
+    <a href="{% url 'dashboard:orders' %}" class="btn btn-sm btn-outline-secondary">Clear date filter</a>
+</div>
+{% endif %}
+<div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'dashboard:orders' %}{% if range_qs %}?{{ range_qs|slice:"1:" }}{% endif %}" class="chip {% if not status %}active{% endif %}">All <span class="ms-1 text-muted">{{ total_count }}</span></a>
+        {% for code, label, n in statuses %}
+        <a href="?status={{ code }}{% if q %}&q={{ q|urlencode }}{% endif %}{{ range_qs }}" class="chip {% if status == code %}active{% endif %}">{{ label }} <span class="ms-1 text-muted">{{ n }}</span></a>
+        {% endfor %}
+    </div>
+    <form method="get" class="d-flex gap-2">
+        {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+        {% if date_from %}<input type="hidden" name="from" value="{{ date_from|date:'Y-m-d' }}">{% endif %}{% if date_to %}<input type="hidden" name="to" value="{{ date_to|date:'Y-m-d' }}">{% endif %}
+        <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Order ref, username or email" aria-label="Search orders">
+        <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+</div>
+
+<div class="card"><div class="card-body p-0"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Items</th><th>Payment</th><th>Total</th><th>Status</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for o in page %}
+        <tr>
+            <td class="font-mono">{{ o.reference }}</td>
+            <td><a href="{% url 'dashboard:user_detail' o.user.pk %}">{{ o.user.username }}</a></td>
+            <td>{{ o.created_at|date:"M d, Y H:i" }}</td>
+            <td>{{ o.item_count|default:0 }}</td>
+            <td>{{ o.get_payment_method_display }}</td>
+            <td>₹{{ o.total|floatformat:2|intcomma }}</td>
+            <td><span class="status-pill s-{{ o.status }}">{{ o.get_status_display }}</span></td>
+            <td class="text-end"><a href="{% url 'dashboard:order_detail' o.reference %}" class="btn btn-outline-primary btn-sm">Manage</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted py-5">No orders match these filters.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div></div></div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

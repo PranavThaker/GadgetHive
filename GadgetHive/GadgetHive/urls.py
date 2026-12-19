@@ -25,5 +25,6 @@ urlpatterns = [
     path("cart/",include(("cart.urls","cart"),namespace="cart")),
     path("users/",include(("users.urls","users"),namespace="users")),
     path("orders/",include(("orders.urls","orders"),namespace="orders")),
+    path("manage/",include("dashboard.urls")),
 ]
 urlpatterns+= static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

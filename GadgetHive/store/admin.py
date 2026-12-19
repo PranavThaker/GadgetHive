@@ -50,7 +50,7 @@ class ProductAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "image_preview", "discount_percentage")
     fieldsets = (
         ("Basic Information", {
-            "fields": ("name", "slug", "category", "brand", "description")
+            "fields": ("name", "slug", "category", "brand", "description", "specifications")
         }),
         ("Pricing & Stock", {
             "fields": ("price", "compare_price", "stock")

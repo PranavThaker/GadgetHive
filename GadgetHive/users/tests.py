@@ -26,14 +26,30 @@ class UserTests(TestCase):
     def test_profile_edit(self):
         User.objects.create_user("alice", password="pw12345!x")
         self.client.login(username="alice", password="pw12345!x")
-        bad = self.client.post(reverse("users:profile_edit"), {"pincode": "abc"})
+        bad = self.client.post(reverse("users:profile_edit"), {"username": "alice", "pincode": "abc"})
         self.assertEqual(bad.status_code, 200)
         ok = self.client.post(reverse("users:profile_edit"), {
-            "address": "1 Main", "city": "Pune", "state": "MH", "pincode": "411001", "phone": "999",
+            "username": "alice", "address": "1 Main", "city": "Pune", "state": "MH", "pincode": "411001", "phone": "999",
         })
         self.assertRedirects(ok, reverse("users:profile"))
         self.assertEqual(User.objects.get(username="alice").profile.city, "Pune")
         self.assertContains(self.client.get(reverse("users:profile")), "Pune")
+
+    def test_username_can_be_changed(self):
+        User.objects.create_user("alice", password="pw12345!x")
+        User.objects.create_user("bob", password="pw12345!x")
+        self.client.login(username="alice", password="pw12345!x")
+        data = {"phone": "", "address": "", "city": "", "state": "", "pincode": ""}
+        taken = self.client.post(reverse("users:profile_edit"), {**data, "username": "BOB"})
+        self.assertEqual(taken.status_code, 200)
+        self.assertContains(taken, "already taken")
+        bad = self.client.post(reverse("users:profile_edit"), {**data, "username": "no spaces"})
+        self.assertEqual(bad.status_code, 200)
+        ok = self.client.post(reverse("users:profile_edit"), {**data, "username": "alice2"})
+        self.assertRedirects(ok, reverse("users:profile"))
+        self.assertTrue(User.objects.filter(username="alice2").exists())
+        # still logged in after the rename
+        self.assertEqual(self.client.get(reverse("users:profile")).status_code, 200)
 
     def test_logout_is_post_only(self):
         User.objects.create_user("alice", password="pw12345!x")

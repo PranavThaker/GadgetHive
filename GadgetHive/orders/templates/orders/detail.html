@@ -7,12 +7,12 @@
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{% url 'orders:list' %}" class="text-decoration-none">Orders</a>
                 </li>
-                <li class="breadcrumb-item active" aria-current="page">Order #{{ order.id }}</li>
+                <li class="breadcrumb-item active" aria-current="page">Order {{ order.reference }}</li>
             </ol>
         </nav>
 
         <h1 class="page-title">
-            <i class="bi bi-box me-2"></i>Order #{{ order.id }}
+            <i class="bi bi-box me-2"></i>Order {{ order.reference }}
         </h1>
     </div>
 </div>
@@ -108,7 +108,7 @@
                 </div>
 
                 {% if order.status == 'pending' or order.status == 'processing' %}
-                <form action="{% url 'orders:cancel' order.pk %}" method="post"
+                <form action="{% url 'orders:cancel' order.reference %}" method="post"
                     onsubmit="return confirm('Cancel this order?');">
                     {% csrf_token %}
                     <button type="submit" class="btn btn-outline-danger btn-sm">

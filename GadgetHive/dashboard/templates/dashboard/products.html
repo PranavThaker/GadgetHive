@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Products — Dashboard{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h1 class="page-title mb-0">Products</h1>
+    <a href="{% url 'dashboard:product_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add product</a>
+</div>
+{% include "dashboard/_tabs.html" %}
+
+<form method="get" class="filter-bar mb-3">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search name or brand" aria-label="Search products">
+    <select name="category" class="form-select" aria-label="Category">
+        <option value="">All categories</option>
+        {% for c in categories %}<option value="{{ c.slug }}" {% if category == c.slug %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <select name="state" class="form-select" aria-label="Status">
+        <option value="">Any status</option>
+        <option value="active" {% if state == 'active' %}selected{% endif %}>Visible</option>
+        <option value="inactive" {% if state == 'inactive' %}selected{% endif %}>Hidden</option>
+        <option value="low" {% if state == 'low' %}selected{% endif %}>Low stock (≤ {{ threshold }})</option>
+        <option value="out" {% if state == 'out' %}selected{% endif %}>Out of stock</option>
+    </select>
+    <select name="sort" class="form-select" aria-label="Sort">
+        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="name" {% if sort == 'name' %}selected{% endif %}>Name A–Z</option>
+        <option value="stock" {% if sort == 'stock' %}selected{% endif %}>Stock: low first</option>
+        <option value="price" {% if sort == 'price' %}selected{% endif %}>Price: high first</option>
+    </select>
+    <button class="btn btn-primary" type="submit">Apply</button>
+</form>
+
+<div class="card"><div class="card-body p-0"><div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th class="text-end"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <tbody>
+        {% for p in page %}
+        <tr>
+            <td><div class="d-flex align-items-center gap-3">
+                {% if p.image %}<img src="{{ p.image.url }}" class="thumb" alt="" loading="lazy">{% endif %}
+                <div><a href="{% url 'store:product_detail' p.slug %}" class="fw-semibold">{{ p.name }}</a>{% if p.brand %}<div class="small text-muted">{{ p.brand }}</div>{% endif %}</div>
+            </div></td>
+            <td>{{ p.category.name }}</td>
+            <td>₹{{ p.price|floatformat:2|intcomma }}</td>
+            <td>{% if p.stock == 0 %}<span class="stock-pill out">Out</span>{% elif p.stock <= threshold %}<span class="stock-pill low">{{ p.stock }}</span>{% else %}{{ p.stock }}{% endif %}</td>
+            <td>{% if p.is_active %}<span class="status-pill s-completed">Visible</span>{% else %}<span class="status-pill s-cancelled">Hidden</span>{% endif %}</td>
+            <td class="text-end"><div class="d-inline-flex gap-1">
+                <a href="{% url 'store:product_edit' p.pk %}" class="btn btn-outline-primary btn-sm">Edit</a>
+                <form method="post" action="{% url 'dashboard:product_toggle' p.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn btn-outline-secondary btn-sm" type="submit">{% if p.is_active %}Hide{% else %}Show{% endif %}</button></form>
+                <form method="post" action="{% url 'dashboard:product_delete' p.pk %}" onsubmit="return confirm('Delete this product permanently?');">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit" aria-label="Delete {{ p.name }}"><i class="bi bi-trash"></i></button></form>
+            </div></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-5">No products match these filters.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div></div></div>
+{% include "dashboard/_pager.html" %}
+{% endblock %}

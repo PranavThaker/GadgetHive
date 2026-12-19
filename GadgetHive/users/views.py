@@ -2,7 +2,7 @@ from django.shortcuts import render, redirect
 from django.contrib.auth.views import LoginView
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-from cart.utils import merge_guest_cart
+from cart.utils import merge_guest_cart, sync_cart_count
 from .forms import CustomUserCreationForm, ProfileForm
 from .models import UserProfile
 
@@ -14,6 +14,7 @@ class CartMergingLoginView(LoginView):
         guest_key = self.request.session.session_key  # login() cycles the key
         response = super().form_valid(form)
         merge_guest_cart(self.request.user, guest_key)
+        sync_cart_count(self.request)
         return response
 
 

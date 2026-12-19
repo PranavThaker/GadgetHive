@@ -57,8 +57,18 @@
                 {% if product.discount_percentage %}<span class="price-old">₹{{ product.compare_price|floatformat:2|intcomma }}</span>{% endif %}
             </div>
 
+            {% if product.key_specs %}
+            <ul class="key-specs">
+                {% for label, value in product.key_specs %}
+                <li><span>{{ label }}</span><strong>{{ value }}</strong></li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
             <div class="pt-3 border-top">
-                {% if product.stock > 0 %}
+                {% if user.is_staff %}
+                <p class="text-muted small mb-3"><i class="bi bi-shield-check me-1"></i>Staff view &mdash; shopping actions are hidden.</p>
+                {% elif product.stock > 0 %}
                 <form action="{% url 'cart:add' product.id %}" method="post">
                     {% csrf_token %}
                     <div class="d-flex align-items-center gap-2 mb-3">
@@ -74,7 +84,7 @@
                 <button class="btn btn-secondary btn-lg w-100" disabled><i class="bi bi-cart-x me-2"></i>Out of Stock</button>
                 {% endif %}
 
-                {% if user.is_authenticated %}
+                {% if user.is_authenticated and not user.is_staff %}
                 <form action="{% url 'store:toggle_wishlist' product.id %}" method="post" class="mt-2">
                     {% csrf_token %}
                     <input type="hidden" name="next" value="{{ request.path }}">
@@ -91,12 +101,21 @@
                 {% endif %}
             </div>
 
-            <div class="pt-3 mt-3 border-top small text-muted font-mono">
-                <i class="bi bi-info-circle me-1"></i>Product ID: {{ product.id }} | Added: {{ product.created_at|date:"M d, Y" }}
-            </div>
         </div>
     </div>
 </div>
+
+<!-- Specifications -->
+{% if product.specifications %}
+<section class="card p-4 mt-4">
+    <h2 class="h4 mb-3">Specifications</h2>
+    <dl class="spec-table">
+        {% for label, value in product.specifications.items %}
+        <div class="spec-row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+    </dl>
+</section>
+{% endif %}
 
 <!-- Reviews -->
 <section class="card p-4 mt-4">

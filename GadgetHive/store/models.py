@@ -26,11 +26,16 @@ class Product(models.Model):
     compare_price = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True, help_text="Original price for comparison")
     stock = models.PositiveIntegerField(default=0)
     image = models.ImageField(upload_to='products/', blank=True, null=True)
+    specifications = models.JSONField(default=dict, blank=True, help_text='Label → value pairs shown on the product page, e.g. {"RAM": "8 GB"}')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["is_active", "created_at"], name="product_active_created_idx"),
+            models.Index(fields=["is_active", "stock"], name="product_active_stock_idx"),
+        ]
 
     def __str__(self):
         return self.name
@@ -42,6 +47,11 @@ class Product(models.Model):
             return int(((self.compare_price - self.price) / self.compare_price) * 100)
         return 0
     
+    @property
+    def key_specs(self):
+        """First few specifications, shown as highlights next to the price."""
+        return list((self.specifications or {}).items())[:4]
+
     @property
     def gallery(self):
         """Cover image first, then any extra images, as a list of image fields."""
@@ -112,3 +122,14 @@ class WishlistItem(models.Model):
 
     def __str__(self):
         return f"{self.user} -> {self.product}"
+
+
+# Keep the staff low-stock badge fresh when stock changes.
+from django.core.cache import cache  # noqa: E402
+from django.db.models.signals import post_delete, post_save  # noqa: E402
+from django.dispatch import receiver  # noqa: E402
+
+
+@receiver([post_save, post_delete], sender=Product)
+def _clear_low_stock_cache(sender, **kwargs):
+    cache.delete("low_stock_count")

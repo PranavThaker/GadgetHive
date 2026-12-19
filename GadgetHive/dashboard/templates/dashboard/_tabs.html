@@ -1,0 +1,6 @@
+<nav class="dash-tabs" aria-label="Dashboard">
+    <a href="{% url 'dashboard:home' %}" class="{% if section == 'home' %}active{% endif %}"><i class="bi bi-graph-up-arrow"></i>Overview</a>
+    <a href="{% url 'dashboard:orders' %}" class="{% if section == 'orders' %}active{% endif %}"><i class="bi bi-receipt"></i>Orders</a>
+    <a href="{% url 'dashboard:products' %}" class="{% if section == 'products' %}active{% endif %}"><i class="bi bi-box-seam"></i>Products</a>
+    <a href="{% url 'dashboard:users' %}" class="{% if section == 'users' %}active{% endif %}"><i class="bi bi-people"></i>Users</a>
+</nav>

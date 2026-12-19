@@ -1,0 +1,44 @@
+{% load humanize %}
+<div class="bucket">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h3 class="h5 mb-0">{{ label }}</h3>
+            <span class="text-muted small">Selected {{ unit }}</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'dashboard:orders' %}?from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}" class="btn btn-primary btn-sm">View all {{ orders_total }} order{{ orders_total|pluralize }}</a>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bucket-close>Close</button>
+        </div>
+    </div>
+    {% if orders_total %}
+    <div class="stat-grid stat-grid-sm mb-3">
+        <div class="stat-card"><span>Revenue</span><strong>₹{{ revenue|floatformat:0|intcomma }}</strong><small>excl. cancelled</small></div>
+        <div class="stat-card"><span>Orders</span><strong>{{ orders_total }}</strong><small>{% for s in statuses %}{% if s.count %}{{ s.count }} {{ s.label|lower }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</small></div>
+        <div class="stat-card"><span>Avg. order</span><strong>₹{{ avg|floatformat:0|intcomma }}</strong><small>{{ units }} unit{{ units|pluralize }} sold</small></div>
+        <div class="stat-card"><span>Customers</span><strong>{{ buyers }}</strong><small>placed orders</small></div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <h4 class="eyebrow">Top products</h4>
+            {% for p in top_products %}
+            <div class="rank-row"><span class="rank">{{ forloop.counter }}</span>
+                <div class="rank-main"><a href="{% url 'store:product_detail' p.product__slug %}">{{ p.product__name }}</a><small class="text-muted">{{ p.units }} sold</small></div>
+                <strong>₹{{ p.revenue|floatformat:0|intcomma }}</strong></div>
+            {% empty %}<p class="text-muted mb-0">No completed or active sales.</p>{% endfor %}
+        </div>
+        <div class="col-lg-7">
+            <h4 class="eyebrow">Orders{% if orders_total > 8 %} <span class="text-muted text-lowercase">(latest 8)</span>{% endif %}</h4>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead>
+                <tbody>
+                {% for o in orders %}
+                <tr><td><a href="{% url 'dashboard:order_detail' o.reference %}" class="font-mono">{{ o.reference }}</a></td><td>{{ o.user.username }}</td><td>₹{{ o.total|floatformat:0|intcomma }}</td><td><span class="status-pill s-{{ o.status }}">{{ o.get_status_display }}</span></td></tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No orders were placed in this {{ unit }}.</p>
+    {% endif %}
+</div>

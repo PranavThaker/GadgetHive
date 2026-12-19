@@ -1,4 +1,35 @@
+from functools import wraps
+
+from django.db.models import Sum
+
 from .models import CartItem
+
+SESSION_KEY = "cart_count"
+
+
+def cart_queryset(request):
+    user = request.user
+    if user.is_authenticated:
+        return CartItem.objects.filter(user=user)
+    key = request.session.session_key
+    return CartItem.objects.filter(session_key=key, user__isnull=True) if key else CartItem.objects.none()
+
+
+def sync_cart_count(request):
+    """Recompute the nav badge number and keep it in the session (no per-page query)."""
+    count = cart_queryset(request).aggregate(n=Sum("quantity"))["n"] or 0
+    request.session[SESSION_KEY] = count
+    return count
+
+
+def refreshes_cart_count(view):
+    """Decorator for views that change the cart: refresh the cached badge afterwards."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        response = view(request, *args, **kwargs)
+        sync_cart_count(request)
+        return response
+    return wrapper
 
 
 def merge_guest_cart(user, session_key):

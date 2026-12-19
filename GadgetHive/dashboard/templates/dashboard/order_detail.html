@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Order {{ order.reference }} — Dashboard{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'dashboard:orders' %}">Orders</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ order.reference }}</li>
+</ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="page-title mb-0"><i class="bi bi-receipt me-2"></i>Order {{ order.reference }}</h1>
+    <span class="status-pill s-{{ order.status }} fs-6">{{ order.get_status_display }}</span>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <section class="card">
+            <div class="card-header"><h2 class="h5 mb-0">Items</h2></div>
+            <div class="card-body p-0"><div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+                    {% for item in order.items.all %}
+                    <tr>
+                        <td><div class="d-flex align-items-center gap-3">
+                            {% if item.product.image %}<img src="{{ item.product.image.url }}" class="thumb" alt="">{% endif %}
+                            <div><a href="{% url 'store:product_edit' item.product.pk %}" class="fw-semibold">{{ item.product.name }}</a><div class="small text-muted">{{ item.product.stock }} in stock now</div></div>
+                        </div></td>
+                        <td>{{ item.quantity }}</td><td>₹{{ item.price|floatformat:2|intcomma }}</td><td>₹{{ item.line_total|floatformat:2|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                    <tfoot><tr><td colspan="3" class="text-end fw-semibold">Total</td><td class="fw-bold">₹{{ order.total|floatformat:2|intcomma }}</td></tr></tfoot>
+                </table>
+            </div></div>
+        </section>
+    </div>
+    <div class="col-lg-4 d-flex flex-column gap-4">
+        <section class="card p-4">
+            <h2 class="h5 mb-3">Update status</h2>
+            {% if order.status == 'cancelled' %}
+            <p class="text-muted mb-0">This order was cancelled and its stock was released. It can't be reopened.</p>
+            {% else %}
+            <form method="post">
+                {% csrf_token %}
+                <select name="status" class="form-select mb-3" aria-label="Order status">
+                    {% for code, label in statuses %}<option value="{{ code }}" {% if code == order.status %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary w-100">Save status</button>
+                <p class="form-text mt-2 mb-0">Cancelling returns the items to stock.</p>
+            </form>
+            {% endif %}
+        </section>
+        <section class="card p-4">
+            <h2 class="h5 mb-3">Order details</h2>
+            <dl class="detail-list">
+                <dt>Placed</dt><dd>{{ order.created_at|date:"M d, Y H:i" }}</dd>
+                <dt>Payment</dt><dd>{{ order.get_payment_method_display }}</dd>
+                <dt>Customer</dt><dd><a href="{% url 'dashboard:user_detail' order.user.pk %}">{{ order.user.username }}</a>{% if order.user.email %}<br><span class="text-muted">{{ order.user.email }}</span>{% endif %}</dd>
+                <dt>Ship to</dt>
+                <dd>{% if profile and profile.address %}{{ profile.address }}<br>{{ profile.city }}, {{ profile.state }} {{ profile.pincode }}{% if profile.phone %}<br>{{ profile.phone }}{% endif %}{% else %}<span class="text-muted">No address on file</span>{% endif %}</dd>
+            </dl>
+        </section>
+    </div>
+</div>
+{% endblock %}

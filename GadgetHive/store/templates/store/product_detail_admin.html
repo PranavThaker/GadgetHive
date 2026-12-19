@@ -5,14 +5,14 @@
         <div class="col-xl-9">
             <div class="card">
                 <div class="card-header">
-                    <h1 class="page-title h4"><i class="bi bi-pencil-square me-2"></i>Edit Product: {{ product.name }}</h1>
+                    <h1 class="page-title h4"><i class="bi bi-{% if product %}pencil-square{% else %}plus-circle{% endif %} me-2"></i>{% if product %}Edit Product: {{ product.name }}{% else %}Add Product{% endif %}</h1>
                 </div>
                 <div class="card-body p-4">
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
                         <div class="row g-3">
                             {% for field in form %}
-                            <div class="col-md-6">
+                            <div class="{% if field.name == 'specifications' or field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">
                                 <div>
                                     {% if field.field.widget.input_type == "checkbox" %}
                                     <div class="form-check">
@@ -34,19 +34,31 @@
                             {% endfor %}
                         </div>
 
-                        {% if product.image %}
-                        <div class="mb-4">
-                            <p class="fw-semibold">Current Image:</p>
-                            <img src="{{ product.image.url }}" class="img-preview" alt="{{ product.name }}">
+                        <div class="mt-4 mb-4">
+                            <label class="form-label fw-semibold" for="extra_images">Gallery images</label>
+                            <input type="file" id="extra_images" name="extra_images" accept="image/*" multiple class="form-control">
+                            <div class="form-text">Add more photos; the cover image above is shown first.</div>
+                            {% if product %}
+                            <div class="gallery-edit mt-3">
+                                {% if product.image %}
+                                <figure><img src="{{ product.image.url }}" class="img-preview" alt="Cover image"><figcaption>Cover</figcaption></figure>
+                                {% endif %}
+                                {% for extra in product.images.all %}
+                                <figure>
+                                    <img src="{{ extra.image.url }}" class="img-preview" alt="Gallery image {{ forloop.counter }}">
+                                    <figcaption><label class="form-check-label small"><input type="checkbox" class="form-check-input me-1" name="remove_images" value="{{ extra.pk }}">Remove</label></figcaption>
+                                </figure>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
                         </div>
-                        {% endif %}
 
                         <div class="d-flex justify-content-between">
-                            <a href="{% url 'store:products' %}" class="btn btn-outline-secondary">
+                            <a href="{% url 'dashboard:products' %}" class="btn btn-outline-secondary">
                                 <i class="bi bi-arrow-left me-2"></i>Back to Products
                             </a>
                             <button type="submit" class="btn btn-success">
-                                <i class="bi bi-check-circle me-2"></i>Save Changes
+                                <i class="bi bi-check-circle me-2"></i>{% if product %}Save Changes{% else %}Add Product{% endif %}
                             </button>
                         </div>
                     </form>

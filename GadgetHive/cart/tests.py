@@ -16,6 +16,29 @@ class CartTests(TestCase):
         cls.alice = User.objects.create_user("alice", password="pw12345!x")
         cls.bob = User.objects.create_user("bob", password="pw12345!x")
 
+    def test_nav_badge_tracks_cart_without_extra_queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        self.client.login(username="alice", password="pw12345!x")
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 0)
+        self.client.post(reverse("cart:add", args=[self.product.id]), {"quantity": 2})
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 2)
+        item = CartItem.objects.get(user=self.alice)
+        self.client.post(reverse("cart:update", args=[item.id]), {"quantity": 1})
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 1)
+        # ordinary page views don't query the cart table
+        with CaptureQueriesContext(connection) as ctx:
+            self.client.get(reverse("store:home"))
+        self.assertFalse([q for q in ctx.captured_queries if "cart_cartitem" in q["sql"]])
+        self.client.post(reverse("cart:remove", args=[item.id]))
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 0)
+
+    def test_guest_cart_badge_and_login_merge(self):
+        self.client.post(reverse("cart:add", args=[self.product.id]))
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 1)
+        self.client.post(reverse("users:login"), {"username": "alice", "password": "pw12345!x"})
+        self.assertEqual(self.client.get(reverse("store:home")).context["cart_count"], 1)
+
     def test_add_requires_post(self):
         self.assertEqual(self.client.get(reverse("cart:add", args=[self.product.id])).status_code, 405)
 
