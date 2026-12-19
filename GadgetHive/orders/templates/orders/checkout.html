@@ -45,14 +45,19 @@
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.name }}</h6>
                                                 <small class="text-muted">{{ item.product.category.name }}</small>
+                                                {% if item.quantity > item.product.stock %}
+                                                <div class="small text-danger">Only {{ item.product.stock }} available</div>
+                                                {% elif item.product.is_low_stock %}
+                                                <div class="small text-warning">Only {{ item.product.stock }} left</div>
+                                                {% endif %}
                                             </div>
                                         </div>
                                     </td>
                                     <td>
                                         <span class="badge bg-primary fs-6">{{ item.quantity }}</span>
                                     </td>
-                                    <td class="fw-bold">₹{{ item.product.price|floatformat:0|intcomma }}</td>
-                                    <td class="fw-bold text-primary">₹{{ item.subtotal|floatformat:0|intcomma }}</td>
+                                    <td class="fw-bold">₹{{ item.product.price|floatformat:"-2"|intcomma }}</td>
+                                    <td class="fw-bold text-primary">₹{{ item.subtotal|floatformat:"-2"|intcomma }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -113,7 +118,7 @@
 
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
-                        <span class="fw-bold">₹{{ total|floatformat:0|intcomma }}</span>
+                        <span class="fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Shipping:</span>
@@ -126,7 +131,7 @@
                     <hr>
                     <div class="d-flex justify-content-between mb-3">
                         <span class="h5 mb-0">Total:</span>
-                        <span class="h5 mb-0 text-primary fw-bold">₹{{ total|floatformat:0|intcomma }}</span>
+                        <span class="h5 mb-0 text-primary fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Payment Method</label>

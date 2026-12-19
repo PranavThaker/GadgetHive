@@ -12,6 +12,9 @@
 
                 <form method="post" class="needs-validation" novalidate>
                     {% csrf_token %}
+                    {% if form.errors %}
+                    <div class="alert alert-danger">Your username and password didn't match. Please try again.</div>
+                    {% endif %}
 
                     <!-- Username -->
                     <div class="mb-3">
@@ -29,6 +32,10 @@
                         </label>
                         <input type="password" name="password" class="form-control form-control-lg" id="id_password"
                             placeholder="Enter your password" required>
+                    </div>
+
+                    <div class="text-end mb-3">
+                        <a href="{% url 'users:password_reset' %}" class="small text-decoration-none">Forgot password?</a>
                     </div>
 
                     <div class="d-grid">

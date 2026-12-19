@@ -18,7 +18,7 @@
                     <i class="bi bi-info-circle me-2"></i>
                     <strong>Order Details:</strong><br>
                     Order ID: #{{ order.id }}<br>
-                    Total Amount: ₹{{ order.total|floatformat:0|intcomma }}<br>
+                    Total Amount: ₹{{ order.total|floatformat:"-2"|intcomma }}<br>
                     Payment Method: {{ order.get_payment_method_display }}
                 </div>
 

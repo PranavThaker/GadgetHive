@@ -41,3 +41,38 @@ class UserTests(TestCase):
         self.assertEqual(self.client.get(reverse("users:logout")).status_code, 405)
         self.client.post(reverse("users:logout"))
         self.assertEqual(self.client.get(reverse("users:profile")).status_code, 302)
+
+
+class PasswordResetTests(TestCase):
+    def test_reset_flow_sends_email_and_changes_password(self):
+        import re
+        from django.core import mail
+        User.objects.create_user("alice", email="a@example.com", password="OldPass!12345")
+        resp = self.client.post(reverse("users:password_reset"), {"email": "a@example.com"})
+        self.assertRedirects(resp, reverse("users:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 1)
+        link = re.search(r"http://testserver(\S+)", mail.outbox[0].body).group(1)
+        page = self.client.get(link, follow=True)
+        post_url = page.redirect_chain[-1][0] if page.redirect_chain else link
+        self.client.post(post_url, {"new_password1": "NewPass!98765", "new_password2": "NewPass!98765"})
+        self.assertTrue(self.client.login(username="alice", password="NewPass!98765"))
+
+    def test_unknown_email_does_not_leak(self):
+        from django.core import mail
+        resp = self.client.post(reverse("users:password_reset"), {"email": "nobody@example.com"})
+        self.assertRedirects(resp, reverse("users:password_reset_done"))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_duplicate_email_rejected_at_registration(self):
+        User.objects.create_user("alice", email="a@example.com", password="pw12345!x")
+        resp = self.client.post(reverse("users:register"), {
+            "username": "other", "email": "A@example.com",
+            "password1": "Str0ng-Pass!42", "password2": "Str0ng-Pass!42",
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(User.objects.filter(username="other").exists())
+
+    def test_login_shows_error_and_reset_link(self):
+        resp = self.client.post(reverse("users:login"), {"username": "x", "password": "y"})
+        self.assertContains(resp, "password didn't match")
+        self.assertContains(resp, reverse("users:password_reset"))

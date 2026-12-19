@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 # Create your models here.
@@ -41,6 +43,10 @@ class Product(models.Model):
         return 0
     
     @property
+    def is_low_stock(self):
+        return 0 < self.stock <= settings.LOW_STOCK_THRESHOLD
+
+    @property
     def is_in_stock(self):
         """Check if product is in stock"""
         return self.stock > 0
@@ -50,7 +56,39 @@ class Product(models.Model):
         """Get stock status text"""
         if self.stock == 0:
             return "Out of Stock"
-        elif self.stock <= 5:
+        elif self.stock <= settings.LOW_STOCK_THRESHOLD:
             return f"Only {self.stock} left"
         else:
             return "In Stock"
+
+
+class Review(models.Model):
+    product = models.ForeignKey(Product, related_name="reviews", on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="reviews", on_delete=models.CASCADE)
+    rating = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
+    comment = models.TextField(blank=True, max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["product", "user"], name="one_review_per_user_product"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.product} ({self.rating}/5)"
+
+
+class WishlistItem(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="wishlist", on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, related_name="wishlisted_by", on_delete=models.CASCADE)
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-added_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "product"], name="unique_wishlist_user_product"),
+        ]
+
+    def __str__(self):
+        return f"{self.user} -> {self.product}"

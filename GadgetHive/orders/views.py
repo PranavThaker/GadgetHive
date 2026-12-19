@@ -8,7 +8,10 @@ from django.db import transaction
 from django.db.models import F
 from django.views.decorators.http import require_POST
 
+from django.conf import settings
+
 from store.models import Product
+from store.notifications import notify_low_stock
 from cart.models import CartItem
 from users.models import UserProfile
 from .models import Order, OrderItem
@@ -83,6 +86,9 @@ def checkout(request):
             order.total = order_total
             order.save(update_fields=["total"])
             CartItem.objects.filter(user=request.user).delete()
+            low = [p for p in products.values() if p.stock <= settings.LOW_STOCK_THRESHOLD]
+            if low:
+                transaction.on_commit(lambda: notify_low_stock(low))
     except ValueError as exc:
         messages.error(request, f'{exc} Please update your cart.')
         return redirect("cart:detail")

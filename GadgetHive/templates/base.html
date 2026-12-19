@@ -54,7 +54,7 @@
                         </li>
                         {% if user.is_staff %}
                         <li class="nav-item">
-                            <a class="nav-link" href="/admin/"><i class="bi bi-gear me-1"></i>Admin</a>
+                            <a class="nav-link" href="/admin/"><i class="bi bi-gear me-1"></i>Admin{% if low_stock_count %} <span class="badge bg-warning text-dark" title="Products low on stock">{{ low_stock_count }}</span>{% endif %}</a>
                         </li>
                         {% endif %}
                     </ul>
@@ -76,6 +76,8 @@
                             <ul class="dropdown-menu">
                                 <li><a class="dropdown-item" href="{% url 'users:profile' %}"><i
                                             class="bi bi-person me-2"></i>Profile</a></li>
+                                <li><a class="dropdown-item" href="{% url 'store:wishlist' %}"><i
+                                            class="bi bi-heart me-2"></i>Wishlist</a></li>
                                 <li>
                                     <hr class="dropdown-divider">
                                 </li>

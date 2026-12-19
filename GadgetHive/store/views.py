@@ -1,143 +1,166 @@
-from django.shortcuts import render,get_object_or_404,redirect
-from decimal import Decimal
-from django.db.models import Q
-from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from .models import Product,Category
-from .forms import ProductForm
+from decimal import Decimal, InvalidOperation
+
 from django.contrib import messages
-from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.paginator import Paginator
+from django.db.models import Avg, Count, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
+from .forms import ProductForm, ReviewForm
+from .models import Category, Product, Review, WishlistItem
 
-# Create your views here.
+PAGE_SIZE = 12
 
-def home(request):
-    latest_products = Product.objects.filter(is_active=True).order_by('-created_at')[:8]
-    categories = Category.objects.filter(is_active=True)
-    
-    context = {
-        "latest_products": latest_products,
-        "categories": categories
-    }
-    return render(request, "store/home.html", context)
-
-def products(request):
-    # Get filter parameters
-    category_slug = request.GET.get('category')
-    sort_by = request.GET.get('sort', 'name')  
-    search_query = request.GET.get('q', '')
-    min_price = request.GET.get('min_price')
-    max_price = request.GET.get('max_price')
-    in_stock = request.GET.get('in_stock')
-    brand = request.GET.get('brand')
-    
-    # Base queryset
-    products = Product.objects.filter(is_active=True).select_related("category")
-    
-    # Apply category filter
-    if category_slug:
-        products = products.filter(category__slug=category_slug)
-    
-    # Apply search filter
-    if search_query:
-        products = products.filter(
-            Q(name__icontains=search_query) | 
-            Q(description__icontains=search_query) |
-            Q(category__name__icontains=search_query) |
-            Q(brand__icontains=search_query)
-        )
-    
-    # Apply price range filter
-    if min_price and min_price.isdigit():
-        products = products.filter(price__gte=Decimal(min_price))
-    if max_price and max_price.isdigit():
-        products = products.filter(price__lte=Decimal(max_price))
-    
-    # Apply stock filter
-    if in_stock:
-        products = products.filter(stock__gt=0)
-
-    # Apply brand filter
-    if brand:
-        products = products.filter(brand__iexact=brand)
-    
-    # Apply sorting
-    if sort_by == 'price_low':
-        products = products.order_by('price')
-    elif sort_by == 'price_high':
-        products = products.order_by('-price')
-    elif sort_by == 'name':
-        products = products.order_by('name')
-    elif sort_by == 'newest':
-        products = products.order_by('-created_at')
-    else:
-        products = products.order_by('name')  # Default sort
-    
-    # Get all categories for filter dropdown
-    categories = Category.objects.filter(is_active=True)
-    # Get all brands for filter dropdown
-    brands = Product.objects.filter(is_active=True).exclude(brand__isnull=True).exclude(brand__exact="").values_list('brand', flat=True).distinct().order_by('brand')
-    
-    # Get current category for display
-    current_category = None
-    if category_slug:
-        current_category = Category.objects.filter(slug=category_slug).first()
-    
-    # Pagination
-    paginator = Paginator(products, 12)  # Show 12 products per page
-    page = request.GET.get('page')
-    
-    try:
-        products = paginator.page(page)
-    except PageNotAnInteger:
-        products = paginator.page(1)
-    except EmptyPage:
-        products = paginator.page(paginator.num_pages)
-    
-    context = {
-        'products': products,
-        'categories': categories,
-        'current_category': current_category,
-        'sort_by': sort_by,
-        'search_query': search_query,
-        'category_slug': category_slug,
-        'brands': brands,
-        'selected_brand': brand,
-    }
-    
-    return render(request, "store/products.html", context)
-
-def category(request,slug):
-    cat = get_object_or_404(Category, slug=slug, is_active=True)
-    products = Product.objects.filter(category=cat, is_active=True)
-    return render(request,"store/category.html",{"products":products,"category":cat})
-# In your views.py file
-
-def product(request, slug):
-    product = get_object_or_404(Product.objects.select_related("category"), slug=slug, is_active=True)
-    return render(request, "store/product_detail.html", {"product": product})
-
-
-def search(request):
-    query = request.GET.get('q', '')
-    if query:
-        products = Product.objects.filter(
-            Q(name__icontains=query) | 
-            Q(description__icontains=query) |
-            Q(category__name__icontains=query),
-            is_active=True
-        )
-    else:
-        products = Product.objects.none()
-    
-    return render(request, "store/search.html", {"products": products})
 
 def staff_required(view_func):
     return user_passes_test(lambda u: u.is_staff)(view_func)
 
+
+def _paginate(request, queryset):
+    return Paginator(queryset, PAGE_SIZE).get_page(request.GET.get("page"))
+
+
+def _search(queryset, query):
+    """Shared text search used by the products page and the search page."""
+    return queryset.filter(
+        Q(name__icontains=query)
+        | Q(description__icontains=query)
+        | Q(category__name__icontains=query)
+        | Q(brand__icontains=query)
+    )
+
+
+def _decimal(value):
+    try:
+        return Decimal(value) if value else None
+    except InvalidOperation:
+        return None
+
+
+def home(request):
+    latest_products = Product.objects.filter(is_active=True).select_related("category")[:8]
+    categories = Category.objects.filter(is_active=True)
+    return render(request, "store/home.html", {"latest_products": latest_products, "categories": categories})
+
+
+def products(request):
+    category_slug = request.GET.get("category")
+    sort_by = request.GET.get("sort", "name")
+    search_query = request.GET.get("q", "").strip()
+    brand = request.GET.get("brand")
+
+    qs = Product.objects.filter(is_active=True).select_related("category")
+    if category_slug:
+        qs = qs.filter(category__slug=category_slug)
+    if search_query:
+        qs = _search(qs, search_query)
+    min_price, max_price = _decimal(request.GET.get("min_price")), _decimal(request.GET.get("max_price"))
+    if min_price is not None:
+        qs = qs.filter(price__gte=min_price)
+    if max_price is not None:
+        qs = qs.filter(price__lte=max_price)
+    if request.GET.get("in_stock"):
+        qs = qs.filter(stock__gt=0)
+    if brand:
+        qs = qs.filter(brand__iexact=brand)
+
+    ordering = {"price_low": "price", "price_high": "-price", "newest": "-created_at"}.get(sort_by, "name")
+    qs = qs.order_by(ordering)
+
+    brands = (
+        Product.objects.filter(is_active=True).exclude(brand__isnull=True).exclude(brand__exact="")
+        .values_list("brand", flat=True).distinct().order_by("brand")
+    )
+    current_category = Category.objects.filter(slug=category_slug).first() if category_slug else None
+
+    return render(request, "store/products.html", {
+        "products": _paginate(request, qs),
+        "categories": Category.objects.filter(is_active=True),
+        "current_category": current_category,
+        "sort_by": sort_by,
+        "search_query": search_query,
+        "category_slug": category_slug,
+        "brands": brands,
+        "selected_brand": brand,
+    })
+
+
+def category(request, slug):
+    cat = get_object_or_404(Category, slug=slug, is_active=True)
+    qs = Product.objects.filter(category=cat, is_active=True).select_related("category")
+    return render(request, "store/category.html", {"products": _paginate(request, qs), "category": cat})
+
+
+def search(request):
+    query = request.GET.get("q", "").strip()
+    if query:
+        qs = _search(Product.objects.filter(is_active=True).select_related("category"), query)
+    else:
+        qs = Product.objects.none()
+    return render(request, "store/search.html", {"products": _paginate(request, qs), "query": query})
+
+
+def product(request, slug):
+    product = get_object_or_404(Product.objects.select_related("category"), slug=slug, is_active=True)
+    reviews = product.reviews.select_related("user")
+    stats = reviews.aggregate(avg=Avg("rating"), count=Count("id"))
+    context = {
+        "product": product,
+        "reviews": reviews,
+        "avg_rating": stats["avg"],
+        "review_count": stats["count"],
+    }
+    if request.user.is_authenticated:
+        existing = reviews.filter(user=request.user).first()
+        context["review_form"] = ReviewForm(instance=existing)
+        context["has_reviewed"] = existing is not None
+        context["in_wishlist"] = WishlistItem.objects.filter(user=request.user, product=product).exists()
+    return render(request, "store/product_detail.html", context)
+
+
+@login_required
+@require_POST
+def add_review(request, slug):
+    product = get_object_or_404(Product, slug=slug, is_active=True)
+    existing = Review.objects.filter(product=product, user=request.user).first()
+    form = ReviewForm(request.POST, instance=existing)
+    if form.is_valid():
+        review = form.save(commit=False)
+        review.product, review.user = product, request.user
+        review.save()
+        messages.success(request, "Thanks for your review!")
+    else:
+        messages.error(request, "Please choose a rating between 1 and 5.")
+    return redirect("store:product_detail", slug=product.slug)
+
+
+@login_required
+@require_POST
+def toggle_wishlist(request, product_id):
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    item, created = WishlistItem.objects.get_or_create(user=request.user, product=product)
+    if created:
+        messages.success(request, f'"{product.name}" added to your wishlist.')
+    else:
+        item.delete()
+        messages.info(request, f'"{product.name}" removed from your wishlist.')
+    next_url = request.POST.get("next", "")
+    if url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("store:product_detail", slug=product.slug)
+
+
+@login_required
+def wishlist(request):
+    items = WishlistItem.objects.filter(user=request.user, product__is_active=True).select_related("product", "product__category")
+    return render(request, "store/wishlist.html", {"items": items})
+
+
 @staff_required
 def product_edit(request, pk):
     product = get_object_or_404(Product, pk=pk)
-
     if request.method == "POST":
         form = ProductForm(request.POST, request.FILES, instance=product)
         if form.is_valid():
@@ -146,5 +169,4 @@ def product_edit(request, pk):
             return redirect("store:product_detail", slug=product.slug)
     else:
         form = ProductForm(instance=product)
-
     return render(request, "store/product_detail_admin.html", {"form": form, "product": product})

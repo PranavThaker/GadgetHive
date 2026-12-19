@@ -68,8 +68,8 @@
                 <td>
                     <span class="badge bg-primary fs-6">{{ it.quantity }}</span>
                 </td>
-                <td class="fw-bold">₹{{ it.price|floatformat:0|intcomma }}</td>
-                <td class="fw-bold text-info">₹{{ it.line_total|floatformat:0|intcomma }}</td>
+                <td class="fw-bold">₹{{ it.price|floatformat:"-2"|intcomma }}</td>
+                <td class="fw-bold text-info">₹{{ it.line_total|floatformat:"-2"|intcomma }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -134,7 +134,7 @@
 
                 <div class="d-flex justify-content-between mb-2 text-light">
                     <span>Subtotal:</span>
-                    <span class="fw-bold">₹{{ order.total|floatformat:0|intcomma }}</span>
+                    <span class="fw-bold">₹{{ order.total|floatformat:"-2"|intcomma }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-white">Shipping:</span>
@@ -147,7 +147,7 @@
                 <hr>
                 <div class="d-flex justify-content-between">
                     <span class="h5 mb-0 text-light">Total:</span>
-                    <span class="h5 mb-0 text-primary fw-bold">₹{{ order.total|floatformat:0|intcomma }}</span>
+                    <span class="h5 mb-0 text-primary fw-bold">₹{{ order.total|floatformat:"-2"|intcomma }}</span>
                 </div>
             </div>
         </div>

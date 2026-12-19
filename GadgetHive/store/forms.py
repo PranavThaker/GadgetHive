@@ -1,5 +1,5 @@
 from django import forms
-from .models import Product
+from .models import Product, Review
 
 class ProductForm(forms.ModelForm):
     class Meta:
@@ -20,3 +20,14 @@ class ProductForm(forms.ModelForm):
                 field.widget.attrs.update({'class': 'form-control'})
             elif isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs.update({'class': 'form-check-input'})
+
+
+class ReviewForm(forms.ModelForm):
+    class Meta:
+        model = Review
+        fields = ("rating", "comment")
+        widgets = {
+            "rating": forms.Select(choices=[(i, f"{i} star{'s' if i > 1 else ''}") for i in range(5, 0, -1)],
+                                   attrs={"class": "form-select"}),
+            "comment": forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Share your experience (optional)"}),
+        }

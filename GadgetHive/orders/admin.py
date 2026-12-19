@@ -9,10 +9,16 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("id", "user", "status", "total", "created_at")
-    list_filter = ("status", "created_at")
+    list_display = ("id", "user", "status", "payment_method", "total", "created_at")
+    list_filter = ("status", "payment_method", "created_at")
     search_fields = ("id", "user__username")
     inlines = [OrderItemInline]
+    actions = ["mark_completed"]
+
+    @admin.action(description="Mark selected orders as completed")
+    def mark_completed(self, request, queryset):
+        updated = queryset.exclude(status__in=("completed", "cancelled")).update(status="completed")
+        self.message_user(request, f"{updated} order(s) marked as completed.")
 
 
 @admin.register(OrderItem)

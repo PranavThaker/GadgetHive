@@ -78,3 +78,19 @@ class CheckoutTests(TestCase):
         self.client.post(reverse("orders:cancel", args=[order.pk]))
         self.product.refresh_from_db()
         self.assertEqual(self.product.stock, 3)
+
+
+class LowStockAlertTests(TestCase):
+    def test_checkout_emails_staff_when_stock_runs_low(self):
+        from django.core import mail
+        cat = Category.objects.create(name="Phones", slug="phones")
+        product = Product.objects.create(category=cat, name="Pixel", slug="pixel", price=Decimal("500"), stock=6)
+        User.objects.create_user("boss", email="boss@example.com", password="pw12345!x", is_staff=True)
+        user = User.objects.create_user("alice", password="pw12345!x")
+        self.client.login(username="alice", password="pw12345!x")
+        CartItem.objects.create(user=user, product=product, quantity=3)
+        with self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse("orders:checkout"), {"payment_method": "upi", **ADDRESS})
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("Pixel: 3 left", mail.outbox[0].body)
+        self.assertEqual(mail.outbox[0].to, ["boss@example.com"])

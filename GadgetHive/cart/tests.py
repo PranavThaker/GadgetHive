@@ -56,3 +56,15 @@ class CartTests(TestCase):
         self.client.post(reverse("users:login"), {"username": "alice", "password": "pw12345!x"})
         self.assertEqual(CartItem.objects.filter(user=self.alice).count(), 1)
         self.assertEqual(CartItem.objects.filter(user=None).count(), 0)
+
+
+class CartQuantityTests(TestCase):
+    def test_add_with_quantity_is_capped(self):
+        cat = Category.objects.create(name="Phones", slug="phones")
+        product = Product.objects.create(category=cat, name="Pixel", slug="pixel", price=Decimal("5"), stock=3)
+        self.client.post(reverse("cart:add", args=[product.id]), {"quantity": 2})
+        self.assertEqual(CartItem.objects.get().quantity, 2)
+        self.client.post(reverse("cart:add", args=[product.id]), {"quantity": 9})
+        self.assertEqual(CartItem.objects.get().quantity, 3)
+        self.client.post(reverse("cart:add", args=[product.id]), {"quantity": "x"})
+        self.assertEqual(CartItem.objects.get().quantity, 3)

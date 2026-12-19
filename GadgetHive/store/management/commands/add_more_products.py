@@ -111,7 +111,7 @@ class Command(BaseCommand):
             if created:
                 self.stdout.write(f"Created category: {cat_name}")
             
-            for idx, (brand, name, price, compare_price, desc, is_featured, is_bestseller) in enumerate(items):
+            for idx, (brand, name, price, compare_price, desc, _featured, _bestseller) in enumerate(items):
                 product, created = Product.objects.get_or_create(
                     slug=slugify(name),
                     defaults={
@@ -119,16 +119,10 @@ class Command(BaseCommand):
                         "name": name,
                         "brand": brand,
                         "description": desc,
-                        "short_description": desc[:100] + "..." if len(desc) > 100 else desc,
                         "price": price,
                         "compare_price": compare_price,
                         "stock": random.randint(5, 25),
-                        "sku": f"{slugify(cat_name)[:3].upper()}-{idx+1:03d}",
                         "is_active": True,
-                        "is_featured": is_featured,
-                        "is_bestseller": is_bestseller,
-                        "weight": random.randint(100, 2000),
-                        "dimensions": f"{random.randint(5, 20)}x{random.randint(3, 15)}x{random.randint(1, 8)}",
                     },
                 )
                 

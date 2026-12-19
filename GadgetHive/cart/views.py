@@ -19,16 +19,25 @@ def add_to_cart(request, product_id):
     if product.stock < 1:
         messages.error(request, f'"{product.name}" is out of stock.')
         return redirect("store:product_detail", slug=product.slug)
+    try:
+        wanted = max(int(request.POST.get("quantity", 1)), 1)
+    except ValueError:
+        wanted = 1
     owner = _get_owner(request)
-    item, created = CartItem.objects.get_or_create(product=product, defaults={"quantity": 1}, **owner)
-    if created:
-        messages.success(request, f'"{product.name}" added to cart successfully!')
-    elif item.quantity >= product.stock:
+    item, created = CartItem.objects.get_or_create(product=product, defaults={"quantity": 0}, **owner)
+    new_quantity = min(item.quantity + wanted, product.stock)
+    if new_quantity == item.quantity:
         messages.warning(request, f'Only {product.stock} unit(s) of "{product.name}" available.')
     else:
-        item.quantity += 1
+        capped = item.quantity + wanted > product.stock
+        item.quantity = new_quantity
         item.save()
-        messages.info(request, f'"{product.name}" quantity updated in cart!')
+        if capped:
+            messages.warning(request, f'Only {product.stock} unit(s) of "{product.name}" available; cart updated to the maximum.')
+        elif created:
+            messages.success(request, f'"{product.name}" added to cart successfully!')
+        else:
+            messages.info(request, f'"{product.name}" quantity updated in cart!')
     return redirect("cart:detail")
 
 
