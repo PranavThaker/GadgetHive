@@ -1,0 +1,35 @@
+# Render Blueprint: deploys the Django app as a free web service.
+# The database (e.g. Neon) and Cloudinary are external; fill those values in the Render dashboard.
+services:
+  - type: web
+    name: gadgethive
+    runtime: python
+    plan: free
+    buildCommand: bash GadgetHive/build.sh
+    startCommand: cd GadgetHive && gunicorn GadgetHive.wsgi --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DB_ENGINE
+        value: postgres
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: EMAIL_HOST
+        sync: false

@@ -31,6 +31,16 @@ SECRET_KEY = os.environ.get(
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True').lower() in ('1', 'true', 'yes')
 
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+# Render exposes the service's public hostname; trust it automatically.
+RENDER_HOST = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_HOST}')
+
+# Cloudinary stores uploaded media when CLOUDINARY_URL is set (see README → Deployment).
+USE_CLOUDINARY = bool(os.environ.get('CLOUDINARY_URL'))
 
 
 # Application definition
@@ -49,6 +59,8 @@ INSTALLED_APPS = [
     'cart',
     'dashboard',
 ]
+# Note: cloudinary_storage is deliberately NOT in INSTALLED_APPS. Its collectstatic override
+# breaks on Django 5.1; the media storage backend below works without it (static files stay on WhiteNoise).
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -98,6 +110,13 @@ if os.environ.get('DB_ENGINE', 'sqlite').lower().startswith('postgres'):
             'PASSWORD': os.environ.get('DB_PASSWORD', ''),
             'HOST': os.environ.get('DB_HOST', 'localhost'),
             'PORT': os.environ.get('DB_PORT', '5432'),
+            # Hosted Postgres (Neon, Supabase, ...) needs SSL: set DB_SSLMODE=require.
+            'OPTIONS': {'sslmode': os.environ.get('DB_SSLMODE', 'prefer')},
+            # Reuse connections briefly and drop dead ones (free tiers close idle connections).
+            'CONN_MAX_AGE': int(os.environ.get('DB_CONN_MAX_AGE', '60')),
+            'CONN_HEALTH_CHECKS': True,
+            # Required when using a transaction-pooling endpoint such as Neon's pooler / pgbouncer.
+            'DISABLE_SERVER_SIDE_CURSORS': True,
         }
     }
 else:
@@ -165,6 +184,12 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
 }
+if USE_CLOUDINARY:
+    STORAGES['default'] = {'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage'}
+
+# Serve /media/ from disk even when DEBUG is off (single-server deployments without nginx).
+# Not needed with Cloudinary. Free hosts with ephemeral disks lose these files on redeploy.
+SERVE_MEDIA = os.environ.get('DJANGO_SERVE_MEDIA', 'False').lower() in ('1', 'true', 'yes')
 
 # Email: printed to the console unless EMAIL_HOST is set (used for password reset
 # and low-stock alerts).
@@ -189,4 +214,3 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
-    CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]

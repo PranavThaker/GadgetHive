@@ -100,4 +100,27 @@ Everything is optional for local development; set these for deployment.
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | SMTP for password reset and alerts (console backend when unset) |
 | `LOW_STOCK_THRESHOLD` | Stock level that triggers low-stock alerts (default 5) |
 
-For production, run `python manage.py collectstatic` and serve with a WSGI server such as gunicorn; WhiteNoise serves the static files. Uploaded media needs its own storage or web-server route.
+Also available: `DB_SSLMODE` (use `require` for hosted Postgres), `DB_CONN_MAX_AGE` (default 60), `CLOUDINARY_URL` (store uploaded images on Cloudinary), `DJANGO_SERVE_MEDIA=True` (serve `/media/` from disk when `DEBUG` is off, for single-server setups).
+
+## Deployment
+
+The repo includes `render.yaml` (a Render Blueprint), `GadgetHive/build.sh` and `gunicorn` in `requirements.txt`. A free setup that works well is **Render** (app) + **Neon** (Postgres) + **Cloudinary** (images).
+
+1. **Database** — create a free Neon project. Copy the host, database, user and password; use the *pooled* host (`-pooler` in the name) because free plans allow few connections.
+2. **Images** — create a free Cloudinary account and copy the `CLOUDINARY_URL` (`cloudinary://<key>:<secret>@<cloud-name>`) from the dashboard. Free hosts have ephemeral disks, so uploads must not live on the server.
+3. **App** — in Render choose *New → Blueprint*, select this repo and fill in the prompted values: `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `CLOUDINARY_URL` (and `EMAIL_HOST` plus `EMAIL_*` if you want password-reset emails). `DJANGO_SECRET_KEY` is generated for you, and the Render hostname is added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` automatically. The build runs `collectstatic` and `migrate`.
+   Prefer a manual service? Leave the root directory empty, build command `bash GadgetHive/build.sh`, start command `cd GadgetHive && gunicorn GadgetHive.wsgi --bind 0.0.0.0:$PORT`, and the same environment variables.
+4. **First-time setup** — Render's free plan has no shell, so run the one-off commands from your own machine against the hosted database and Cloudinary by setting the same variables locally (PowerShell shown):
+   ```powershell
+   $env:DB_ENGINE="postgres"; $env:DB_SSLMODE="require"
+   $env:DB_NAME="..."; $env:DB_USER="..."; $env:DB_PASSWORD="..."; $env:DB_HOST="..."
+   $env:CLOUDINARY_URL="cloudinary://<key>:<secret>@<cloud-name>"
+   cd GadgetHive
+   python manage.py createsuperuser          # staff login for /manage/ and /admin/
+   python manage.py generate_catalog         # optional demo products (uploads ~2,000 small images to Cloudinary; takes a few minutes)
+   ```
+   Do not run `generate_orders` on a real shop.
+
+Notes: Render's free web service sleeps after ~15 minutes idle (the first request afterwards takes ~30 s); the dashboard cache is per process; run `python manage.py clearsessions` occasionally (e.g. a scheduled job) to purge expired sessions.
+
+Other hosts work the same way: install `requirements.txt`, set the environment variables above, run `collectstatic` and `migrate`, and serve `GadgetHive.wsgi` with gunicorn. With a VPS and nginx you can skip Cloudinary and serve `media/` from disk.
