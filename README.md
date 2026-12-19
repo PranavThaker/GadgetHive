@@ -4,13 +4,13 @@ A full-stack electronics e-commerce site built with Django 5.1: a 500-product ca
 
 ## Features
 
-- **Catalog** — categories and products with brand, pricing, compare-at price (discount badge), stock and an image gallery per product (cover plus extra images, switchable via thumbnails).
+- **Catalog** — categories and products with brand, pricing, compare-at price (discount badge), stock, an image gallery per product (cover plus extra images, switchable via thumbnails) and a specifications table with key specs shown beside the price.
 - **Browsing & search** — paginated product list with filters (category, brand, price range, in-stock, sort), per-category pages and keyword search.
 - **Reviews & wishlist** — star-rating reviews (one per user per product, editable) and a per-user wishlist.
 - **Cart** — works for guests (session) and logged-in users; guest carts merge into the account on login. Quantity updates, remove and clear are POST-only and owner-scoped.
 - **Checkout & orders** — atomic checkout with stock validation, payment-method selection, order history/detail and customer cancellation (stock is restored).
 - **Accounts** — registration, login/logout, profile view/edit, and email-based password reset.
-- **Staff dashboard (`/manage/`)** — a custom back office for staff accounts: sales overview (revenue, orders, average order value, revenue chart, top products/categories/customers, payment split, low stock), every customer order with search, status filters and status updates (cancelling restores stock), full product management (add, edit, hide, delete, gallery images, specifications) and user management (view, deactivate, staff access, delete users without orders). Staff accounts don't shop: cart, checkout, orders and wishlist are hidden for them.
+- **Staff dashboard (`/manage/`)** — a custom back office for staff accounts: sales overview (revenue, orders and average order value with change vs the previous period, fulfilment/cancellation/repeat-customer rates, an interactive revenue chart with hover tooltips and click-through to the day/week/month behind each bar, weekday and order-value breakdowns, top products/brands/categories/cities/customers, payment split, inventory health, low and non-selling stock), every customer order with search, status filters and status updates (cancelling restores stock), full product management (add, edit, hide, delete, gallery images, specifications) and user management (view, deactivate, staff access, delete users without orders). Staff accounts don't shop: cart, checkout, orders and wishlist are hidden for them.
 - **Privacy** — customers see a non-sequential order reference (e.g. `GH-7K3QX9AB`) instead of database ids, and product ids are never shown.
 - **Profile** — users can edit their username along with contact and address details.
 - **Django admin** — still available at `/admin/` for low-level data access, plus optional low-stock email alerts.
@@ -42,11 +42,11 @@ GadgetHive/                      # repository root (requirements.txt, README.md)
 
 | App | Models | Key URLs |
 |---|---|---|
-| `store` | `Category`, `Product`, `ProductImage`, `Review`, `WishlistItem` | `/`, `/products/`, `/category/<slug>/`, `/product/<slug>/`, `/search/`, `/wishlist/` |
+| `store` | `Category`, `Product` (with JSON `specifications`), `ProductImage`, `Review`, `WishlistItem` | `/`, `/products/`, `/category/<slug>/`, `/product/<slug>/`, `/search/`, `/wishlist/` |
 | `cart` | `CartItem` | `/cart/`, `/cart/add/<id>/`, `/cart/update/<id>/`, `/cart/remove/<id>/`, `/cart/clear/` |
-| `orders` | `Order`, `OrderItem` | `/orders/`, `/orders/checkout/`, `/orders/<pk>/`, `/orders/success/<pk>/` |
+| `orders` | `Order`, `OrderItem` | `/orders/`, `/orders/checkout/`, `/orders/<reference>/`, `/orders/success/<reference>/` |
 | `users` | `UserProfile` | `/users/register/`, `/users/login/`, `/users/profile/`, `/users/password-reset/` |
-| `dashboard` | — | `/manage/`, `/manage/orders/`, `/manage/products/`, `/manage/users/` (staff only) |
+| `dashboard` | — | `/manage/`, `/manage/orders/`, `/manage/orders/<reference>/`, `/manage/products/`, `/manage/products/new/`, `/manage/users/` (staff only) |
 
 ## Setup
 
@@ -69,7 +69,7 @@ Open `http://127.0.0.1:8000/`.
 
 ### Demo data
 
-- `generate_catalog` grows the catalog to 500 products (`--total N` to change) across Mobiles, Laptops, Accessories, Cameras, Gaming and Smart Home. Each product gets a cover and 2–3 extra gallery images. Images are procedurally generated SVG illustrations stored under `media/` (git-ignored), so re-run the command on each new machine. It is safe to re-run: existing products are kept.
+- `generate_catalog` grows the catalog to 500 products (`--total N` to change) across Mobiles, Laptops, Accessories, Cameras, Gaming and Smart Home. Each product gets a cover, 2–3 extra gallery images and type-appropriate specifications (phones, laptops, audio, cameras, consoles, smart-home devices and more; the values are plausible demo data, not real product specs). Images are procedurally generated SVG illustrations stored under `media/` (git-ignored), so re-run the command on each new machine. It is safe to re-run: existing products are kept.
 - `generate_orders` creates demo customers (`demo_*`, cannot log in) and ~1,700 historical orders over two years so the staff dashboard has data (`--orders`, `--days`, `--customers` to tune; `--reset` removes them). Stock is not changed.
 - `seed_demo_data` and `add_more_products` are the smaller original seeders.
 
