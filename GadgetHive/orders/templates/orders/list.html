@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row mb-4">
     <div class="col-12">
-        <h1 class="h2 fw-bold mb-3">
+        <h1 class="page-title">
             <i class="bi bi-box me-2"></i>Your Orders
         </h1>
     </div>
@@ -50,7 +50,7 @@
                     </div>
                     <div class="col-md-3">
                         <div class="text-md-end">
-                            <span class="h5 text-primary fw-bold mb-0">₹{{ o.total|floatformat:"-2"|intcomma }}</span>
+                            <span class="h5 text-primary fw-bold mb-0">₹{{ o.total|floatformat:2|intcomma }}</span>
                         </div>
                     </div>
                     <div class="col-md-2">
@@ -77,14 +77,4 @@
 </div>
 {% endif %}
 
-<style>
-    .order-card {
-        transition: all 0.2s ease;
-    }
-
-    .order-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15) !important;
-    }
-</style>
 {% endblock %}

@@ -1,95 +1,91 @@
 # GadgetHive
 
-A full-stack electronics e-commerce website built with Django 5.1. It supports browsing products by category, searching, a session/user-aware shopping cart, checkout into orders, and basic account management.
+A full-stack electronics e-commerce site built with Django 5.1: a 500-product catalog with image galleries, search and filters, a guest-aware cart, atomic checkout, reviews, wishlist, and account management, wrapped in a warm, responsive "Nordic retail" UI.
 
 ## Features
 
-- **Product catalog** — categories and products with images, pricing, stock, and active/inactive status.
-- **Browsing & search** — home page listing active products, per-category pages, and keyword search across product name/description.
-- **Shopping cart** — works for both logged-in users and anonymous visitors (tracked via session key); add, remove, and clear items.
-- **Checkout & orders** — authenticated checkout converts the current cart into an `Order` with line-item `OrderItem`s and a computed total; users can view their order history and order details.
-- **User accounts** — registration (Django's built-in `UserCreationForm`), login/logout, and a profile page backed by an extended `UserProfile` (phone, address, city, state, pincode).
-- **Demo data seeding** — a management command generates sample categories/products (Mobiles, Laptops, Accessories) with placeholder SVG images, for quick local demos.
-- **Django admin** — all models are registered for management via `/admin/`.
+- **Catalog** — categories and products with brand, pricing, compare-at price (discount badge), stock and an image gallery per product (cover plus extra images, switchable via thumbnails).
+- **Browsing & search** — paginated product list with filters (category, brand, price range, in-stock, sort), per-category pages and keyword search.
+- **Reviews & wishlist** — star-rating reviews (one per user per product, editable) and a per-user wishlist.
+- **Cart** — works for guests (session) and logged-in users; guest carts merge into the account on login. Quantity updates, remove and clear are POST-only and owner-scoped.
+- **Checkout & orders** — atomic checkout with stock validation, payment-method selection, order history/detail and customer cancellation (stock is restored).
+- **Accounts** — registration, login/logout, profile view/edit, and email-based password reset.
+- **Admin & alerts** — Django admin for all models (including gallery images inline), an order-status bulk action, a low-stock badge for staff and optional low-stock email alerts.
+- **UI** — consistent responsive design (desktop, tablet, mobile), sticky-footer page shell, accessible focus states and `prefers-reduced-motion` support. Bootstrap 5 provides the grid; the theme lives in `static/custom.css`.
+- **Production-ready settings** — environment-based config, optional PostgreSQL, WhiteNoise static serving, SMTP email and HTTPS hardening when `DEBUG` is off.
 
 ## Tech Stack
 
-- **Backend:** Django 5.1
-- **Database:** SQLite (default, via `db.sqlite3`)
-- **Frontend:** Django templates + a single `static/styles.css`
-- **Images:** Django `ImageField` (requires Pillow)
+- **Backend:** Django 5.1, Pillow
+- **Database:** SQLite by default; PostgreSQL via environment variables
+- **Frontend:** Django templates, Bootstrap 5.3 + Bootstrap Icons (CDN), custom CSS, a few lines of vanilla JS
+- **Static files:** WhiteNoise
 
 ## Project Structure
 
 ```
-GadgetHive/
-├── GadgetHive/          # Project settings, root URLconf, WSGI/ASGI entrypoints
-├── store/               # Categories, products, home/category/product/search views
-│   └── management/commands/seed_demo_data.py   # Demo data seeder
-├── cart/                # Session- and user-aware shopping cart
-├── orders/              # Checkout flow, order history and details
-├── users/               # Registration, login/logout, profile
-├── templates/           # Base template + shared partials
-├── static/styles.css    # Site-wide styles
-└── manage.py
+GadgetHive/                      # repository root (requirements.txt, README.md)
+└── GadgetHive/                  # Django project directory (manage.py)
+    ├── GadgetHive/              # settings, root URLconf, WSGI/ASGI
+    ├── store/                   # categories, products, gallery images, reviews, wishlist
+    │   └── management/commands/ # seed_demo_data, add_more_products, generate_catalog
+    ├── cart/                    # guest/user cart, context processor (cart count)
+    ├── orders/                  # checkout, order history, cancellation
+    ├── users/                   # register, login, profile, password reset
+    ├── templates/               # base layout + shared partials
+    └── static/custom.css        # theme and shared components
 ```
-
-### Apps at a glance
 
 | App | Models | Key URLs |
 |---|---|---|
-| `store` | `Category`, `Product` | `/`, `/category/<slug>/`, `/product/<slug>/`, `/search/` |
-| `cart` | `CartItem` | `/cart/`, `/cart/add/<product_id>/`, `/cart/remove/<item_id>/`, `/cart/clear/` |
+| `store` | `Category`, `Product`, `ProductImage`, `Review`, `WishlistItem` | `/`, `/products/`, `/category/<slug>/`, `/product/<slug>/`, `/search/`, `/wishlist/` |
+| `cart` | `CartItem` | `/cart/`, `/cart/add/<id>/`, `/cart/update/<id>/`, `/cart/remove/<id>/`, `/cart/clear/` |
 | `orders` | `Order`, `OrderItem` | `/orders/`, `/orders/checkout/`, `/orders/<pk>/`, `/orders/success/<pk>/` |
-| `users` | `UserProfile` | `/users/register/`, `/users/login/`, `/users/logout/`, `/users/profile/` |
-
-## Requirements
-
-- Python 3.10+
-- Django 5.1.x
-- Pillow (for product image uploads)
-
-> Note: this project doesn't ship a `requirements.txt`. Install the two packages above directly, or generate one with `pip freeze > requirements.txt` after installing them.
+| `users` | `UserProfile` | `/users/register/`, `/users/login/`, `/users/profile/`, `/users/password-reset/` |
 
 ## Setup
 
-1. **Clone the repository and set up a virtual environment:**
+Requires Python 3.10+.
 
-   ```bash
-   git clone https://github.com/PranavThaker/GadgetHive
-   cd GadgetHive-main/GadgetHive
-   python -m venv venv
-   source venv/bin/activate   # On Windows: venv\Scripts\activate
-   ```
+```bash
+git clone https://github.com/PranavThaker/GadgetHive
+cd GadgetHive
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cd GadgetHive
+python manage.py migrate
+python manage.py createsuperuser   # optional, for /admin/
+python manage.py generate_catalog  # optional: 500 demo products with galleries
+python manage.py runserver
+```
 
-2. **Install dependencies:**
+Open `http://127.0.0.1:8000/`.
 
-   ```bash
-   pip install django pillow
-   ```
+### Demo data
 
-3. **Apply migrations:**
+- `generate_catalog` grows the catalog to 500 products (`--total N` to change) across Mobiles, Laptops, Accessories, Cameras, Gaming and Smart Home. Each product gets a cover and 2–3 extra gallery images. Images are procedurally generated SVG illustrations stored under `media/` (git-ignored), so re-run the command on each new machine. It is safe to re-run: existing products are kept.
+- `seed_demo_data` and `add_more_products` are the smaller original seeders.
 
-   ```bash
-   python manage.py migrate
-   ```
+### Tests
 
-4. **Create an admin user (optional, for `/admin/`):**
+```bash
+python manage.py test
+```
 
-   ```bash
-   python manage.py createsuperuser
-   ```
+## Configuration
 
-5. **Seed demo products (optional):**
+Everything is optional for local development; set these for deployment.
 
-   ```bash
-   python manage.py seed_demo_data
-   ```
+| Variable | Purpose |
+|---|---|
+| `DJANGO_SECRET_KEY` | Secret key (required in production) |
+| `DJANGO_DEBUG` | `False` to enable production hardening |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated hostnames |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Comma-separated origins when behind HTTPS |
+| `DJANGO_SSL_REDIRECT`, `DJANGO_HSTS_SECONDS` | HTTPS redirect / HSTS (when `DEBUG` is off) |
+| `DB_ENGINE=postgres`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Use PostgreSQL |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL` | SMTP for password reset and alerts (console backend when unset) |
+| `LOW_STOCK_THRESHOLD` | Stock level that triggers low-stock alerts (default 5) |
 
-6. **Run the development server:**
-
-   ```bash
-   python manage.py runserver
-   ```
-
-   Visit `http://127.0.0.1:8000/` in your browser.
+For production, run `python manage.py collectstatic` and serve with a WSGI server such as gunicorn; WhiteNoise serves the static files. Uploaded media needs its own storage or web-server route.

@@ -43,6 +43,13 @@ class Product(models.Model):
         return 0
     
     @property
+    def gallery(self):
+        """Cover image first, then any extra images, as a list of image fields."""
+        images = [self.image] if self.image else []
+        images += [extra.image for extra in self.images.all() if extra.image]
+        return images
+
+    @property
     def is_low_stock(self):
         return 0 < self.stock <= settings.LOW_STOCK_THRESHOLD
 
@@ -60,6 +67,19 @@ class Product(models.Model):
             return f"Only {self.stock} left"
         else:
             return "In Stock"
+
+
+class ProductImage(models.Model):
+    """Additional gallery images for a product (the cover stays in Product.image)."""
+    product = models.ForeignKey(Product, related_name="images", on_delete=models.CASCADE)
+    image = models.ImageField(upload_to="products/gallery/")
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        return f"{self.product} image {self.position}"
 
 
 class Review(models.Model):

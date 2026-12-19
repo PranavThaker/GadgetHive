@@ -27,7 +27,6 @@ class ReviewForm(forms.ModelForm):
         model = Review
         fields = ("rating", "comment")
         widgets = {
-            "rating": forms.Select(choices=[(i, f"{i} star{'s' if i > 1 else ''}") for i in range(5, 0, -1)],
-                                   attrs={"class": "form-select"}),
+            "rating": forms.RadioSelect(choices=[(i, f"{i} star{'s' if i > 1 else ''}") for i in range(5, 0, -1)]),
             "comment": forms.Textarea(attrs={"class": "form-control", "rows": 3, "placeholder": "Share your experience (optional)"}),
         }

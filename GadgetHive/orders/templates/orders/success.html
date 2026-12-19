@@ -11,14 +11,14 @@
                     <i class="bi bi-check-circle-fill display-1 text-success"></i>
                 </div>
 
-                <h1 class="h2 fw-bold mb-3 text-success">Order Placed Successfully!</h1>
+                <h1 class="page-title text-success">Order Placed Successfully!</h1>
                 <p class="lead mb-4">Your order #{{ order.id }} has been placed and is being processed.</p>
 
                 <div class="alert alert-info" role="alert">
                     <i class="bi bi-info-circle me-2"></i>
                     <strong>Order Details:</strong><br>
                     Order ID: #{{ order.id }}<br>
-                    Total Amount: ₹{{ order.total|floatformat:"-2"|intcomma }}<br>
+                    Total Amount: ₹{{ order.total|floatformat:2|intcomma }}<br>
                     Payment Method: {{ order.get_payment_method_display }}
                 </div>
 

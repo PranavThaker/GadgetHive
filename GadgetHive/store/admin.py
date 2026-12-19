@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.conf import settings
 
-from .models import Category, Product, Review, WishlistItem
+from .models import Category, Product, ProductImage, Review, WishlistItem
 
 
 class LowStockFilter(admin.SimpleListFilter):
@@ -33,11 +33,18 @@ class CategoryAdmin(admin.ModelAdmin):
     product_count.short_description = "Products"
 
 
+class ProductImageInline(admin.TabularInline):
+    model = ProductImage
+    extra = 1
+    fields = ("image", "position")
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "category", "price", "compare_price", "stock", "is_active", "image_preview")
     list_filter = (LowStockFilter, "category", "is_active", "created_at")
     search_fields = ("name", "description", "brand", "category__name")
+    inlines = [ProductImageInline]
     prepopulated_fields = {"slug": ("name",)}
     list_editable = ("price", "compare_price", "stock", "is_active")
     readonly_fields = ("created_at", "image_preview", "discount_percentage")

@@ -5,13 +5,13 @@
     {% csrf_token %}
     <div class="row mb-4">
         <div class="col-12">
-            <h1 class="h2 fw-bold mb-3">
+            <h1 class="page-title">
                 <i class="bi bi-credit-card me-2"></i>Checkout
             </h1>
         </div>
     </div>
 
-    <div class="row">
+    <div class="row g-4">
         <div class="col-lg-8">
             <div class="card shadow-sm">
                 <div class="card-body">
@@ -33,14 +33,9 @@
                                     <td>
                                         <div class="d-flex align-items-center">
                                             {% if item.product.image %}
-                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}"
-                                                class="rounded me-3"
-                                                style="width: 50px; height: 50px; object-fit: cover;">
+                                            <div class="thumb me-3"><img src="{{ item.product.image.url }}" alt="{{ item.product.name }}"></div>
                                             {% else %}
-                                            <div class="product-placeholder rounded me-3 d-flex align-items-center justify-content-center"
-                                                style="width: 50px; height: 50px; font-size: 1.2rem;">
-                                                {{ item.product.name|slice:":1" }}
-                                            </div>
+                                            <div class="thumb me-3"><div class="product-placeholder">{{ item.product.name|slice:":1" }}</div></div>
                                             {% endif %}
                                             <div>
                                                 <h6 class="mb-0">{{ item.product.name }}</h6>
@@ -56,8 +51,8 @@
                                     <td>
                                         <span class="badge bg-primary fs-6">{{ item.quantity }}</span>
                                     </td>
-                                    <td class="fw-bold">₹{{ item.product.price|floatformat:"-2"|intcomma }}</td>
-                                    <td class="fw-bold text-primary">₹{{ item.subtotal|floatformat:"-2"|intcomma }}</td>
+                                    <td class="fw-bold font-mono">₹{{ item.product.price|floatformat:2|intcomma }}</td>
+                                    <td class="fw-bold font-mono">₹{{ item.subtotal|floatformat:2|intcomma }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -118,7 +113,7 @@
 
                     <div class="d-flex justify-content-between mb-2">
                         <span>Subtotal:</span>
-                        <span class="fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
+                        <span class="fw-bold font-mono">₹{{ total|floatformat:2|intcomma }}</span>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
                         <span>Shipping:</span>
@@ -131,7 +126,7 @@
                     <hr>
                     <div class="d-flex justify-content-between mb-3">
                         <span class="h5 mb-0">Total:</span>
-                        <span class="h5 mb-0 text-primary fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
+                        <span class="h5 mb-0 text-primary fw-bold font-mono">₹{{ total|floatformat:2|intcomma }}</span>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Payment Method</label>

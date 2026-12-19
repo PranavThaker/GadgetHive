@@ -3,30 +3,16 @@
 {% load humanize %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h1 class="h2 mb-1">
-                        {% if current_category %}
-                        {{ current_category.name }} Products
-                        {% else %}
-                        All Products
-                        {% endif %}
-                    </h1>
-                    <p class="text-muted mb-0">
-                        {% if current_category %}
-                        Browse our {{ current_category.name|lower }} collection
-                        {% else %}
-                        Discover our complete range of gadgets and electronics
-                        {% endif %}
-                    </p>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-muted">{{ products|length }} products found</span>
-                </div>
-            </div>
+<div>
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-3 mb-4">
+        <div>
+            <h1 class="page-title">{% if current_category %}{{ current_category.name }}{% else %}All Products{% endif %}</h1>
+            <p class="text-muted mb-0">{{ products.paginator.count }} product{{ products.paginator.count|pluralize }} found</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% for c in categories %}
+            <a href="{% url 'store:products' %}?category={{ c.slug }}" class="chip {% if category_slug == c.slug %}active{% endif %}">{{ c.name }}</a>
+            {% endfor %}
         </div>
     </div>
 
@@ -34,8 +20,9 @@
         <!-- Filters Sidebar -->
         <div class="col-lg-3 mb-4">
             <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-funnel me-2"></i>Filters</h5>
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h2 class="h5 mb-0">Refine Catalog</h2>
+                    <a href="{% url 'store:products' %}" class="small fw-semibold text-decoration-none">Clear All</a>
                 </div>
                 <div class="card-body">
                     <form method="get" action="{% url 'store:products' %}">
@@ -102,10 +89,10 @@
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100 mb-2">
-                            <i class="bi bi-funnel me-2"></i>Apply Filters
+                            Apply Filters
                         </button>
                         <a href="{% url 'store:products' %}" class="btn btn-outline-secondary w-100">
-                            <i class="bi bi-x-circle me-2"></i>Clear All
+                            Clear All
                         </a>
                     </form>
                 </div>
@@ -115,39 +102,10 @@
         <!-- Products Grid -->
         <div class="col-lg-9">
             {% if products %}
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
                 {% for product in products %}
                 <div class="col">
-                    <div class="card h-100 shadow-sm">
-                        <a href="{% url 'store:product_detail' product.slug %}">
-                            {% if product.image %}
-                            <img src="{{ product.image.url }}" class="card-img-top" alt="{{ product.name }}">
-                            {% endif %}
-                        </a>
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title">
-                                <a href="{% url 'store:product_detail' product.slug %}" class="text-decoration-none">
-                                    {{ product.name }}
-                                </a>
-                            </h5>
-                            <p><strong>₹{{ product.price|floatformat:2 }}</strong></p>
-                            {% if product.compare_price %}
-                            <p>
-                                <del>${{ product.compare_price|floatformat:2 }}</del>
-                                <span class="text-success">{{ product.discount_percentage }}% off</span>
-                            </p>
-                            {% endif %}
-                            {% if product.stock > 0 %}
-                            <span class="badge bg-success mb-2">In Stock</span>
-                            {% else %}
-                            <span class="badge bg-danger mb-2">Out of Stock</span>
-                            {% endif %}
-
-                            {% if request.user.is_staff %}
-                            <a href="{% url 'store:product_edit' product.pk %}" class="btn btn-warning mt-auto">Edit Product</a>
-                            {% endif %}
-                        </div>
-                    </div>
+                    {% include "partials/product_card.html" with product=product %}
                 </div>
                 {% endfor %}
             </div>
@@ -156,6 +114,7 @@
             {% else %}
             <div class="text-center py-5">
                 <h3 class="text-muted mb-3">No Products Found</h3>
+                <a href="{% url 'store:products' %}" class="btn btn-outline-primary">Clear filters</a>
             </div>
             {% endif %}
         </div>

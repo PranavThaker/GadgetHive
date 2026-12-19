@@ -11,13 +11,13 @@
             </ol>
         </nav>
 
-        <h1 class="h2 fw-bold mb-3">
+        <h1 class="page-title">
             <i class="bi bi-box me-2"></i>Order #{{ order.id }}
         </h1>
     </div>
 </div>
 
-<div class="row">
+<div class="row g-4">
     <div class="col-lg-8">
         <div class="card shadow-sm">
             <div class="card-header">
@@ -25,9 +25,9 @@
                     <i class="bi bi-list-ul me-2"></i>Order Items
                 </h5>
             </div>
-            <div class="card-body">
+            <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover">
+                    <table class="table align-middle">
                         <thead>
                             <tr>
                                 <th>Product</th>
@@ -36,31 +36,18 @@
                                 <th>Line Total</th>
                             </tr>
                         </thead>
-    <table class="table table-dark table-striped align-middle">
-        <thead class="table-primary">
-            <tr>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Price</th>
-                <th>Line Total</th>
-            </tr>
-        </thead>
-        <tbody>
+                        <tbody>
             {% for it in order.items.all %}
             <tr>
                 <td>
                     <div class="d-flex align-items-center">
                         {% if it.product.image %}
-                        <img src="{{ it.product.image.url }}" alt="{{ it.product.name }}"
-                            class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                        <div class="thumb me-3"><img src="{{ it.product.image.url }}" alt="{{ it.product.name }}"></div>
                         {% else %}
-                        <div class="rounded bg-secondary text-white d-flex align-items-center justify-content-center me-3"
-                            style="width: 50px; height: 50px;">
-                            {{ it.product.name|slice:":1" }}
-                        </div>
+                        <div class="thumb me-3"><div class="product-placeholder">{{ it.product.name|slice:":1" }}</div></div>
                         {% endif %}
                         <div>
-                            <h6 class="mb-0 text-white">{{ it.product.name }}</h6>
+                            <h6 class="mb-0">{{ it.product.name }}</h6>
                             <small class="text-muted">{{ it.product.category.name }}</small>
                         </div>
                     </div>
@@ -68,8 +55,8 @@
                 <td>
                     <span class="badge bg-primary fs-6">{{ it.quantity }}</span>
                 </td>
-                <td class="fw-bold">₹{{ it.price|floatformat:"-2"|intcomma }}</td>
-                <td class="fw-bold text-info">₹{{ it.line_total|floatformat:"-2"|intcomma }}</td>
+                <td class="fw-bold font-mono">₹{{ it.price|floatformat:2|intcomma }}</td>
+                <td class="fw-bold font-mono">₹{{ it.line_total|floatformat:2|intcomma }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -134,7 +121,7 @@
 
                 <div class="d-flex justify-content-between mb-2 text-light">
                     <span>Subtotal:</span>
-                    <span class="fw-bold">₹{{ order.total|floatformat:"-2"|intcomma }}</span>
+                    <span class="fw-bold font-mono">₹{{ order.total|floatformat:2|intcomma }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span class="text-white">Shipping:</span>
@@ -147,7 +134,7 @@
                 <hr>
                 <div class="d-flex justify-content-between">
                     <span class="h5 mb-0 text-light">Total:</span>
-                    <span class="h5 mb-0 text-primary fw-bold">₹{{ order.total|floatformat:"-2"|intcomma }}</span>
+                    <span class="h5 mb-0 text-primary fw-bold font-mono">₹{{ order.total|floatformat:2|intcomma }}</span>
                 </div>
             </div>
         </div>

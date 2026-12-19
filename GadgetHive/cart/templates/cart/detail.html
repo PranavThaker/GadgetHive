@@ -4,7 +4,7 @@
 
 <div class="row g-4">
     <div class="col-12">
-        <h1 class="h3 fw-bold mb-0">
+        <h1 class="page-title">
             <i class="bi bi-cart me-2"></i>Your Cart
         </h1>
     </div>
@@ -15,14 +15,14 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-dark table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0">
                         <thead class="bg-secondary">
                             <tr>
                                 <th>Product</th>
-                                <th style="width:150px;">Qty</th>
-                                <th style="width:140px;">Price</th>
-                                <th style="width:160px;">Subtotal</th>
-                                <th style="width:80px;"></th>
+                                <th class="col-qty">Qty</th>
+                                <th>Price</th>
+                                <th>Subtotal</th>
+                                <th class="text-end"><span class="visually-hidden">Actions</span></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -31,14 +31,12 @@
                                 <td>
                                     <div class="d-flex align-items-center">
                                         {% if i.product.image %}
-                                        <img src="{{ i.product.image.url }}" alt="{{ i.product.name }}"
-                                            class="rounded me-3" style="width:56px;height:56px;object-fit:cover;">
+                                        <div class="thumb me-3"><img src="{{ i.product.image.url }}" alt="{{ i.product.name }}"></div>
                                         {% else %}
-                                        <div class="d-inline-flex align-items-center justify-content-center bg-secondary text-white rounded me-3"
-                                            style="width:56px;height:56px;">{{ i.product.name|slice:":1" }}</div>
+                                        <div class="thumb me-3"><div class="product-placeholder">{{ i.product.name|slice:":1" }}</div></div>
                                         {% endif %}
                                         <div class="lh-sm">
-                                            <div class="fw-semibold text-white">{{ i.product.name }}</div>
+                                            <div class="fw-semibold">{{ i.product.name }}</div>
                                             <small class="text-muted">{{ i.product.category.name }}</small>
                                             {% if i.quantity > i.product.stock %}
                                             <div class="small text-danger">Only {{ i.product.stock }} available - please reduce quantity</div>
@@ -52,15 +50,14 @@
                                     <form action="{% url 'cart:update' i.id %}" method="post" class="d-flex gap-1">
                                         {% csrf_token %}
                                         <input type="number" name="quantity" value="{{ i.quantity }}" min="0"
-                                            max="{{ i.product.stock }}" class="form-control form-control-sm"
-                                            style="width:70px;" aria-label="Quantity">
+                                            max="{{ i.product.stock }}" class="form-control form-control-sm qty-sm" aria-label="Quantity">
                                         <button type="submit" class="btn btn-outline-light btn-sm" title="Update">
                                             <i class="bi bi-check2"></i>
                                         </button>
                                     </form>
                                 </td>
-                                <td class="fw-semibold text-white">₹{{ i.product.price|floatformat:"-2"|intcomma }}</td>
-                                <td class="fw-bold text-info">₹{{ i.subtotal|floatformat:"-2"|intcomma }}</td>
+                                <td class="fw-semibold font-mono">₹{{ i.product.price|floatformat:2|intcomma }}</td>
+                                <td class="fw-bold font-mono">₹{{ i.subtotal|floatformat:2|intcomma }}</td>
                                 <td class="text-end">
                                     <form action="{% url 'cart:remove' i.id %}" method="post" class="d-inline">
                                         {% csrf_token %}
@@ -87,7 +84,7 @@
 
                 <div class="d-flex justify-content-between mb-2">
                     <span>Subtotal:</span>
-                    <span class="fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
+                    <span class="fw-bold font-mono">₹{{ total|floatformat:2|intcomma }}</span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span>Shipping:</span>
@@ -96,7 +93,7 @@
                 <hr>
                 <div class="d-flex justify-content-between mb-3">
                     <span class="h5 mb-0">Total:</span>
-                    <span class="h5 mb-0 text-primary fw-bold">₹{{ total|floatformat:"-2"|intcomma }}</span>
+                    <span class="h5 mb-0 text-primary fw-bold font-mono">₹{{ total|floatformat:2|intcomma }}</span>
                 </div>
 
                 <div class="d-grid gap-2">

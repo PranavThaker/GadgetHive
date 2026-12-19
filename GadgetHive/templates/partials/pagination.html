@@ -1,7 +1,7 @@
 {% comment %}Pagination that keeps current filters. Expects `page_obj`.{% endcomment %}
 {% if page_obj.has_other_pages %}
 <nav aria-label="Pagination" class="mt-5">
-    <ul class="pagination justify-content-center" style="gap: 8px;">
+    <ul class="pagination justify-content-center">
         {% if page_obj.has_previous %}
         <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">«</a></li>
         {% endif %}
