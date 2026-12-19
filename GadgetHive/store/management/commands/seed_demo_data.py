@@ -26,22 +26,22 @@ SVG_TEMPLATE = """
 
 DEMO_DATA = {
     "Mobiles": [
-        ("Pixel 8 Pro", 86990, "Flagship Android phone with excellent camera."),
-        ("iPhone 15", 82990, "Latest iPhone with A17 chip and ProMotion."),
-        ("Galaxy S24", 79990, "Premium display and performance with One UI."),
-        ("OnePlus 12", 58990, "Fast and smooth experience with OxygenOS."),
+        ("Google", "Pixel 8 Pro", 86990, 92990, "Flagship Android phone with excellent camera.", True, True),
+        ("Apple", "iPhone 15", 82990, 89990, "Latest iPhone with A17 chip and ProMotion.", True, True),
+        ("Samsung", "Galaxy S24", 79990, 84990, "Premium display and performance with One UI.", True, False),
+        ("OnePlus", "OnePlus 12", 58990, 64990, "Fast and smooth experience with OxygenOS.", False, True),
     ],
     "Laptops": [
-        ("MacBook Air M2", 104990, "Lightweight laptop with Apple Silicon."),
-        ("Dell XPS 13", 119990, "Compact ultrabook with InfinityEdge display."),
-        ("Lenovo ThinkPad X1", 124990, "Business laptop known for reliability."),
-        ("HP Spectre x360", 114990, "Convertible with premium build and OLED option."),
+        ("Apple", "MacBook Air M2", 104990, 114990, "Lightweight laptop with Apple Silicon.", True, True),
+        ("Dell", "Dell XPS 13", 119990, 129990, "Compact ultrabook with InfinityEdge display.", True, False),
+        ("Lenovo", "Lenovo ThinkPad X1", 124990, 134990, "Business laptop known for reliability.", False, True),
+        ("HP", "HP Spectre x360", 114990, 124990, "Convertible with premium build and OLED option.", False, False),
     ],
     "Accessories": [
-        ("AirPods Pro", 24990, "Noise-cancelling wireless earbuds."),
-        ("Galaxy Watch", 27990, "Smartwatch with fitness tracking."),
-        ("Anker Power Bank", 3499, "High-capacity portable charger."),
-        ("Logitech MX Master 3", 9495, "Ergonomic wireless mouse."),
+        ("Apple", "AirPods Pro", 24990, 29990, "Noise-cancelling wireless earbuds.", True, True),
+        ("Samsung", "Galaxy Watch", 27990, 32990, "Smartwatch with fitness tracking.", True, False),
+        ("Anker", "Anker Power Bank", 3499, 3999, "High-capacity portable charger.", False, True),
+        ("Logitech", "Logitech MX Master 3", 9495, 9995, "Ergonomic wireless mouse.", False, False),
     ],
 }
 
@@ -76,18 +76,31 @@ class Command(BaseCommand):
                 name=cat_name, defaults={"slug": slugify(cat_name)}
             )
 
-            for idx, (name, price, desc) in enumerate(items):
+            for idx, (brand, name, price, compare_price, desc, is_featured, is_bestseller) in enumerate(items):
                 product, created = Product.objects.get_or_create(
                     slug=slugify(name),
                     defaults={
                         "category": category,
                         "name": name,
+                        "brand": brand,
                         "description": desc,
+                        "short_description": desc[:100] + "..." if len(desc) > 100 else desc,
                         "price": price,
+                        "compare_price": compare_price,
                         "stock": 10,
+                        "sku": f"{slugify(cat_name)[:3].upper()}-{idx+1:03d}",
                         "is_active": True,
+                        "is_featured": is_featured,
+                        "is_bestseller": is_bestseller,
+                        "weight": 200 + (idx * 50),  # Mock weight
+                        "dimensions": f"{10+idx}x{5+idx}x{2+idx}",  # Mock dimensions
                     },
                 )
+                # Ensure brand is set for existing products
+                if not created and (not product.brand or product.brand.strip() == ""):
+                    product.brand = brand
+                    product.save(update_fields=["brand"])
+
                 if created or not product.image:
                     svg_bytes = build_svg(name, idx + cat_idx)
                     product.image.save(

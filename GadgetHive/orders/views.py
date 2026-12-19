@@ -1,43 +1,125 @@
-from django.shortcuts import render,redirect,get_object_or_404
-from django.contrib.auth.decorators import login_required
+import re
 from decimal import Decimal
-from .models import Order,OrderItem
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from django.db import transaction
+from django.db.models import F
+from django.views.decorators.http import require_POST
+
+from store.models import Product
 from cart.models import CartItem
+from users.models import UserProfile
+from .models import Order, OrderItem
+
+COD_LIMIT = Decimal("10000")
+VALID_PAYMENT_METHODS = {code for code, _ in Order.PAYMENT_METHOD_CHOICES}
 
 
-# Create your views here.
+def _render_checkout(request, items, total, profile, missing_address):
+    return render(request, "orders/checkout.html", {
+        "items": items,
+        "total": total,
+        "profile": profile,
+        "missing_address": missing_address,
+        "cod_allowed": total < COD_LIMIT,
+    })
+
+
 @login_required
 def checkout(request):
-    owner = {"user":request.user,"session_key":None}
-    items = CartItem.objects.filter(**owner).select_related("product")
-    if request.method=="POST":
-        order = Order.objects.create(user = request.user,status = "pending",total = 0)
-        total = Decimal("0.00")
-        for c1 in items:
-            OrderItem.objects.create(
-                order=order,product = c1.product,quantity = c1.quantity,price=c1.product.price
-            )
-            total +=c1.product.price*c1.quantity
-        order.total = total
-        order.save()
-        items.delete()
-        return redirect("orders:success", pk=order.pk)
-    return render(request,"orders/checkout.html",{"items":items})
+    items = list(CartItem.objects.filter(user=request.user).select_related("product", "product__category"))
+    if not items:
+        messages.warning(request, 'Your cart is empty! Please add some products before checkout.')
+        return redirect("cart:detail")
+
+    total = sum((i.product.price * i.quantity for i in items), Decimal("0.00"))
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    missing_address = not (profile.address and profile.city and profile.state and profile.pincode)
+
+    if request.method != "POST":
+        return _render_checkout(request, items, total, profile, missing_address)
+
+    payment_method = request.POST.get("payment_method", "cod")
+    if payment_method not in VALID_PAYMENT_METHODS:
+        messages.error(request, 'Please select a valid payment method.')
+        return _render_checkout(request, items, total, profile, missing_address)
+
+    if payment_method == "cod" and total >= COD_LIMIT:
+        messages.error(request, 'Cash on Delivery is not available for orders ₹10,000 or above. Please select another payment method.')
+        return _render_checkout(request, items, total, profile, missing_address)
+
+    if missing_address:
+        address = request.POST.get("address", "").strip()
+        city = request.POST.get("city", "").strip()
+        state = request.POST.get("state", "").strip()
+        pincode = request.POST.get("pincode", "").strip()
+        if not (address and city and state and pincode):
+            messages.error(request, 'Please provide your full address to proceed with checkout.')
+            return _render_checkout(request, items, total, profile, True)
+        if not re.fullmatch(r"\d{6}", pincode):
+            messages.error(request, 'Please enter a valid 6-digit pincode.')
+            return _render_checkout(request, items, total, profile, True)
+        profile.address, profile.city, profile.state, profile.pincode = address, city, state, pincode
+        profile.save()
+
+    try:
+        with transaction.atomic():
+            # Lock the products so concurrent checkouts cannot oversell.
+            products = {
+                p.id: p for p in Product.objects.select_for_update().filter(id__in=[i.product_id for i in items])
+            }
+            order = Order.objects.create(user=request.user, status="processing", total=0, payment_method=payment_method)
+            order_total = Decimal("0.00")
+            for item in items:
+                product = products[item.product_id]
+                if not product.is_active or product.stock < item.quantity:
+                    raise ValueError(f'"{product.name}" does not have enough stock (available: {product.stock if product.is_active else 0}).')
+                product.stock -= item.quantity
+                product.save(update_fields=["stock"])
+                OrderItem.objects.create(order=order, product=product, quantity=item.quantity, price=product.price)
+                order_total += product.price * item.quantity
+            order.total = order_total
+            order.save(update_fields=["total"])
+            CartItem.objects.filter(user=request.user).delete()
+    except ValueError as exc:
+        messages.error(request, f'{exc} Please update your cart.')
+        return redirect("cart:detail")
+
+    messages.success(request, f'Order #{order.id} placed successfully! Total: ₹{order_total:,.2f}')
+    return redirect("orders:success", pk=order.pk)
 
 
 @login_required
 def order_list(request):
-    order = Order.objects.filter(user=request.user).order_by("-created_at")
-    return render(request,"orders/list.html",{"orders":order})
+    orders = Order.objects.filter(user=request.user).order_by("-created_at")
+    return render(request, "orders/list.html", {"orders": orders})
 
 
 @login_required
-def order_detail(request,pk):
-    order = get_object_or_404(Order,pk=pk,user = request.user)
-    return render(request,"orders/detail.html",{"order":order})
+def order_detail(request, pk):
+    order = get_object_or_404(Order.objects.prefetch_related("items__product"), pk=pk, user=request.user)
+    return render(request, "orders/detail.html", {"order": order})
 
 
 @login_required
-def order_success(request,pk):
-    order = get_object_or_404(Order,pk=pk,user = request.user)
-    return render(request,"orders/success.html",{"order":order})
+def order_success(request, pk):
+    order = get_object_or_404(Order, pk=pk, user=request.user)
+    return render(request, "orders/success.html", {"order": order})
+
+
+@login_required
+@require_POST
+def order_cancel(request, pk):
+    with transaction.atomic():
+        order = get_object_or_404(Order.objects.select_for_update(), pk=pk, user=request.user)
+        if order.status not in Order.CANCELLABLE_STATUSES:
+            messages.error(request, f'Order #{order.id} can no longer be cancelled.')
+            return redirect("orders:detail", pk=order.pk)
+        for item in order.items.select_related("product"):
+            Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.quantity)
+        order.status = "cancelled"
+        order.save(update_fields=["status"])
+    messages.success(request, f'Order #{order.id} has been cancelled.')
+    return redirect("orders:detail", pk=order.pk)

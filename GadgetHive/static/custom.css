@@ -1,0 +1,348 @@
+/* Custom CSS for GadgetHive - Minimal styling beyond Bootstrap */
+
+/* Custom color scheme */
+:root {
+  --primary-color: #0d6efd;
+  --secondary-color: #6c757d;
+  --success-color: #198754;
+  --danger-color: #dc3545;
+  --warning-color: #ffc107;
+  --info-color: #0dcaf0;
+  --light-color: #f8f9fa;
+  --dark-color: #212529;
+}
+
+/* Enhanced product cards */
+.product-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* Product placeholder styling */
+.product-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  font-weight: bold;
+  font-size: 2rem;
+  text-transform: uppercase;
+}
+
+/* Enhanced buttons */
+.btn {
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Custom alert animations */
+.alert {
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.alert-success {
+  background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+  color: #155724;
+}
+
+.alert-danger {
+  background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+  color: #721c24;
+}
+
+.alert-warning {
+  background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+  color: #856404;
+}
+
+.alert-info {
+  background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
+  color: #0c5460;
+}
+
+/* Hero section enhancements */
+.hero-section {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 15px;
+  overflow: hidden;
+  position: relative;
+}
+
+.hero-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grain" width="100" height="100" patternUnits="userSpaceOnUse"><circle cx="25" cy="25" r="1" fill="white" opacity="0.1"/><circle cx="75" cy="75" r="1" fill="white" opacity="0.1"/><circle cx="50" cy="10" r="0.5" fill="white" opacity="0.1"/><circle cx="10" cy="60" r="0.5" fill="white" opacity="0.1"/><circle cx="90" cy="40" r="0.5" fill="white" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grain)"/></svg>');
+  opacity: 0.3;
+}
+
+/* Category badges */
+.category-badge {
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.category-badge:hover {
+  transform: scale(1.05);
+  border-color: var(--primary-color);
+}
+
+/* Form enhancements */
+.form-control:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--primary-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #0b5ed7;
+}
+
+/* Loading animation for buttons */
+.btn-loading {
+  position: relative;
+  color: transparent;
+}
+
+.btn-loading::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  top: 50%;
+  left: 50%;
+  margin-left: -8px;
+  margin-top: -8px;
+  border: 2px solid transparent;
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Responsive image gallery */
+.product-gallery {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .product-gallery {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+
+/* Enhanced tables */
+.table {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.table thead th {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border: none;
+  font-weight: 600;
+  color: #212529 !important;
+}
+
+.table tbody td {
+  color: #212529 !important;
+}
+
+/* Card hover effects */
+.card {
+  transition: all 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* Custom focus styles for accessibility */
+.btn:focus,
+.form-control:focus,
+.nav-link:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Text visibility fixes */
+.text-dark {
+  color: #212529 !important;
+}
+
+.text-muted {
+  color: #6c757d !important;
+}
+
+.lead {
+  color: #212529 !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #212529 !important;
+}
+
+.card-title {
+  color: #212529 !important;
+}
+
+.form-label {
+  color: #212529 !important;
+}
+
+/* Breadcrumb styling */
+.breadcrumb-item.active {
+  color: #6c757d !important;
+}
+
+.breadcrumb-item a {
+  color: #0d6efd !important;
+}
+
+/* Pagination styling */
+.page-link {
+  color: #0d6efd !important;
+}
+
+.page-item.disabled .page-link {
+  color: #6c757d !important;
+}
+
+/* Badge text visibility */
+.badge {
+  color: inherit !important;
+}
+
+.badge.bg-warning {
+  color: #212529 !important;
+}
+
+/* Form select styling */
+.form-select {
+  color: #212529 !important;
+}
+
+.form-select option {
+  color: #212529 !important;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .bg-light {
+    background-color: #212529 !important;
+    color: #f8f9fa !important;
+  }
+
+  .card {
+    background-color: #343a40;
+    border-color: #495057;
+  }
+
+  .table {
+    background-color: #343a40;
+    color: #f8f9fa !important;
+  }
+
+  .table thead th {
+    background: linear-gradient(135deg, #495057 0%, #343a40 100%);
+    color: #f8f9fa !important;
+  }
+
+  .table tbody td {
+    color: #f8f9fa !important;
+  }
+
+  .text-dark {
+    color: #f8f9fa !important;
+  }
+
+  .text-muted {
+    color: #adb5bd !important;
+  }
+
+  .lead {
+    color: #f8f9fa !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: #f8f9fa !important;
+  }
+
+  .card-title {
+    color: #f8f9fa !important;
+  }
+
+  .form-label {
+    color: #f8f9fa !important;
+  }
+
+  .form-select {
+    color: #f8f9fa !important;
+    background-color: #495057;
+    border-color: #6c757d;
+  }
+
+  .form-select option {
+    color: #f8f9fa !important;
+    background-color: #495057;
+  }
+
+  .breadcrumb-item.active {
+    color: #adb5bd !important;
+  }
+
+  .breadcrumb-item a {
+    color: #6ea8fe !important;
+  }
+}

@@ -1,11 +1,175 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block content %}
-<div class="card">
-    <h2 class="section-title">Checkout</h2>
-    <form method="post">
-        {% csrf_token %}
-        <p class="muted">Confirm your order.</p>
-        <button type="submit" class="btn btn-primary">Place Order (COD)</button>
-    </form>
-</div>
+<form method="post">
+    {% csrf_token %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h2 fw-bold mb-3">
+                <i class="bi bi-credit-card me-2"></i>Checkout
+            </h1>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-4">Order Summary</h5>
+
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Qty</th>
+                                    <th>Price</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in items %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}"
+                                                class="rounded me-3"
+                                                style="width: 50px; height: 50px; object-fit: cover;">
+                                            {% else %}
+                                            <div class="product-placeholder rounded me-3 d-flex align-items-center justify-content-center"
+                                                style="width: 50px; height: 50px; font-size: 1.2rem;">
+                                                {{ item.product.name|slice:":1" }}
+                                            </div>
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product.name }}</h6>
+                                                <small class="text-muted">{{ item.product.category.name }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-primary fs-6">{{ item.quantity }}</span>
+                                    </td>
+                                    <td class="fw-bold">₹{{ item.product.price|floatformat:0|intcomma }}</td>
+                                    <td class="fw-bold text-primary">₹{{ item.subtotal|floatformat:0|intcomma }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Address Section -->
+            <div class="card shadow-sm mt-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Shipping Address</h5>
+                    {% if not missing_address %}
+                    <div class="mb-2">
+                        <strong>Address:</strong> {{ profile.address }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>City:</strong> {{ profile.city }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>State:</strong> {{ profile.state }}
+                    </div>
+                    <div class="mb-2">
+                        <strong>Pincode:</strong> {{ profile.pincode }}
+                    </div>
+                    <small class="text-muted">To update, edit your profile or provide new details below.</small>
+                    {% endif %}
+
+                    <!-- Address fields are part of the main form -->
+                    {% if missing_address %}
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Address</label>
+                            <input type="text" name="address" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">City</label>
+                            <input type="text" name="city" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">State</label>
+                            <input type="text" name="state" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Pincode</label>
+                            <input type="text" name="pincode" class="form-control" required>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Payment Summary</h5>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span class="fw-bold">₹{{ total|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Shipping:</span>
+                        <span class="text-success">Free</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Tax:</span>
+                        <span>₹0.00</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="h5 mb-0">Total:</span>
+                        <span class="h5 mb-0 text-primary fw-bold">₹{{ total|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method</label>
+                        <div class="list-group">
+                            {% if cod_allowed %}
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" value="cod"
+                                    checked>
+                                <i class="bi bi-cash-coin me-2 text-success"></i> Cash on Delivery
+                            </label>
+                            {% else %}
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                COD is unavailable for orders ₹10,000 or above.
+                            </div>
+                            {% endif %}
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" value="upi" 
+                                   {% if not cod_allowed %}checked {% endif %}>
+                                <i class="bi bi-upc-scan me-2 text-primary"></i> UPI
+                            </label>
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" value="card">
+                                <i class="bi bi-credit-card-2-front me-2 text-primary"></i> Credit/Debit Card
+                            </label>
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="payment_method"
+                                    value="netbanking">
+                                <i class="bi bi-bank me-2 text-primary"></i> Net Banking
+                            </label>
+                            <label class="list-group-item d-flex align-items-center">
+                                <input class="form-check-input me-2" type="radio" name="payment_method" value="wallet">
+                                <i class="bi bi-wallet2 me-2 text-primary"></i> Wallet
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i class="bi bi-check-circle me-2"></i>Place Order
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
 {% endblock %}

@@ -12,9 +12,13 @@ class CartItem(models.Model):
 
     class Meta:
         ordering = ["-added_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "product"], condition=models.Q(user__isnull=False), name="unique_cart_user_product"),
+            models.UniqueConstraint(fields=["session_key", "product"], condition=models.Q(session_key__isnull=False), name="unique_cart_session_product"),
+        ]
 
     def __str__(self):
-        owner = self.user.username if self.user else self.session_key
+        owner = self.user.username if self.user else str(self.session_key)
         return owner + " -> " + self.product.name + " x " + str(self.quantity)
     
     def subtotal(self):

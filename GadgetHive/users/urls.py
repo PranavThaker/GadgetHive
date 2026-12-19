@@ -4,8 +4,9 @@ from . import views
 
 urlpatterns = [
     path("register/",views.register,name="register"),
-    path("login/",a_views.LoginView.as_view(template_name="users/login.html"),name="login"),
+    path("login/",views.CartMergingLoginView.as_view(template_name="users/login.html"),name="login"),
     path("logout/",a_views.LogoutView.as_view(),name="logout"),
-    path("profile/",views.profile,name="profile")
+    path("profile/",views.profile,name="profile"),
+    path("profile/edit/",views.profile_edit,name="profile_edit")
 ]
 

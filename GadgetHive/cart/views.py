@@ -1,42 +1,78 @@
-from django.shortcuts import render,redirect,get_object_or_404
-from django.contrib.auth.decorators import login_required
-from django.db.models import Sum
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+from django.views.decorators.http import require_POST
 from store.models import Product
 from .models import CartItem
 
 
-# Create your views here.
-
 def _get_owner(request):
     if request.user.is_authenticated:
-        return {"user":request.user,"session_key":None}
+        return {"user": request.user, "session_key": None}
     if not request.session.session_key:
         request.session.create()
-    return {"user":None,"session_key":request.session.session_key}
+    return {"user": None, "session_key": request.session.session_key}
 
-def add_to_cart(request,product_id):
-    product = get_object_or_404(Product,id=product_id,is_active=True)
+
+@require_POST
+def add_to_cart(request, product_id):
+    product = get_object_or_404(Product, id=product_id, is_active=True)
+    if product.stock < 1:
+        messages.error(request, f'"{product.name}" is out of stock.')
+        return redirect("store:product_detail", slug=product.slug)
     owner = _get_owner(request)
-    item,_ = CartItem.objects.get_or_create(product=product,**owner)
-    if _:
-        item.quantity = 1
+    item, created = CartItem.objects.get_or_create(product=product, defaults={"quantity": 1}, **owner)
+    if created:
+        messages.success(request, f'"{product.name}" added to cart successfully!')
+    elif item.quantity >= product.stock:
+        messages.warning(request, f'Only {product.stock} unit(s) of "{product.name}" available.')
     else:
         item.quantity += 1
-    item.save()
+        item.save()
+        messages.info(request, f'"{product.name}" quantity updated in cart!')
     return redirect("cart:detail")
 
-def remove_from_cart(request,item_id):
-    item = get_object_or_404(CartItem,id=item_id)
+
+@require_POST
+def update_cart(request, item_id):
+    item = get_object_or_404(CartItem, id=item_id, **_get_owner(request))
+    try:
+        quantity = int(request.POST.get("quantity", ""))
+    except ValueError:
+        messages.error(request, "Please enter a valid quantity.")
+        return redirect("cart:detail")
+    if quantity < 1:
+        item.delete()
+        messages.warning(request, f'"{item.product.name}" removed from cart!')
+    elif quantity > item.product.stock:
+        messages.error(request, f'Only {item.product.stock} unit(s) of "{item.product.name}" available.')
+    else:
+        item.quantity = quantity
+        item.save()
+        messages.success(request, "Cart updated.")
+    return redirect("cart:detail")
+
+
+@require_POST
+def remove_from_cart(request, item_id):
+    item = get_object_or_404(CartItem, id=item_id, **_get_owner(request))
+    product_name = item.product.name
     item.delete()
+    messages.warning(request, f'"{product_name}" removed from cart!')
     return redirect("cart:detail")
 
+
+@require_POST
 def clear_cart(request):
-    owner = _get_owner(request)
-    CartItem.objects.filter(**owner).delete()
-    return redirect ("cart:detail")
+    items_count, _ = CartItem.objects.filter(**_get_owner(request)).delete()
+    if items_count:
+        messages.info(request, f'Cart cleared! {items_count} item(s) removed.')
+    else:
+        messages.warning(request, 'Cart is already empty!')
+    return redirect("cart:detail")
+
 
 def cart_detail(request):
     owner = _get_owner(request)
-    items = CartItem.objects.filter(**owner).select_related("product")
+    items = CartItem.objects.filter(**owner).select_related("product", "product__category")
     total = sum(i.subtotal() for i in items)
-    return render(request, "cart/detail.html",{"items":items,"total":total})
+    return render(request, "cart/detail.html", {"items": items, "total": total})

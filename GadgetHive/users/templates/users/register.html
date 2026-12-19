@@ -1,11 +1,135 @@
 {% extends "base.html" %}
+
 {% block content %}
-<div class="card">
-    <h2 class="section-title">Create Account</h2>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit" class="btn btn-primary">Register</button>
-    </form>
+<div class="row justify-content-center">
+    <div class="col-lg-6 col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <i class="bi bi-person-plus display-4 text-primary"></i>
+                    <h1 class="h2 fw-bold mt-3">Create Account</h1>
+                    <p class="text-muted">Join GadgetHive and start shopping for amazing tech products!</p>
+                </div>
+
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Username -->
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label fw-bold">
+                            <i class="bi bi-person me-2"></i>Username
+                        </label>
+                        {{ form.username }}
+                        {% if form.username.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.username.errors %}
+                            <div class="alert alert-danger py-2 mb-1" role="alert">
+                                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Email -->
+                    <div class="mb-3">
+                        <label for="id_email" class="form-label fw-bold">
+                            <i class="bi bi-envelope me-2"></i>Email
+                        </label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.email.errors %}
+                            <div class="alert alert-danger py-2 mb-1" role="alert">
+                                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Password -->
+                    <div class="mb-3">
+                        <label for="id_password1" class="form-label fw-bold">
+                            <i class="bi bi-lock me-2"></i>Password
+                        </label>
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.password1.errors %}
+                            <div class="alert alert-danger py-2 mb-1" role="alert">
+                                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="mb-4">
+                        <label for="id_password2" class="form-label fw-bold">
+                            <i class="bi bi-lock-fill me-2"></i>Confirm Password
+                        </label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.password2.errors %}
+                            <div class="alert alert-danger py-2 mb-1" role="alert">
+                                <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-person-plus me-2"></i>Create Account
+                        </button>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4">
+                    <p class="text-muted mb-0">
+                        Already have an account?
+                        <a href="{% url 'users:login' %}" class="text-decoration-none fw-bold">Sign In</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
+
+<style>
+    /* Style Django form fields to match Bootstrap */
+    #id_username,
+    #id_email,
+    #id_password1,
+    #id_password2 {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 1px solid #dee2e6;
+        border-radius: 0.5rem;
+        background-color: #fff;
+        color: #212529;
+        font-size: 1rem;
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    }
+
+    #id_username:focus,
+    #id_email:focus,
+    #id_password1:focus,
+    #id_password2:focus {
+        border-color: #0d6efd;
+        outline: 0;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+
+    #id_username::placeholder,
+    #id_email::placeholder,
+    #id_password1::placeholder,
+    #id_password2::placeholder {
+        color: #6c757d;
+    }
+</style>
 {% endblock %}

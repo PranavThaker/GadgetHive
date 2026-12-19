@@ -1,26 +1,81 @@
 {% extends "base.html" %}
 {% load humanize %}
 {% block content %}
-<div class="product-detail">
-    <div class="product-detail-media">
-        {% if product.image %}
-        <img src="{{ product.image.url }}" alt="{{ product.name }}">
-        {% else %}
-        <div class="product-media" style="border-radius: 8px;">
-            <div class="product-placeholder">{{ product.name|slice:":1" }}</div>
+<div class="row g-4">
+    <!-- Product Image -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            {% if product.image %}
+            <img src="{{ product.image.url }}" alt="{{ product.name }}" class="card-img-top"
+                style="max-height: 500px; object-fit: contain;">
+            {% else %}
+            <div class="product-placeholder d-flex align-items-center justify-content-center" style="height: 400px;">
+                {{ product.name|slice:":1" }}
+            </div>
+            {% endif %}
         </div>
-        {% endif %}
     </div>
-    <div class="product-detail-info">
-        <h2 class="section-title">{{ product.name }}</h2>
-        <div class="product-price">₹{{ product.price|floatformat:0|intcomma }}</div>
-        <div class="spacer"></div>
-        <p class="muted">{{ product.description }}</p>
-        <div class="spacer"></div>
-        <form action="{% url 'cart:add' product.id %}" method="post">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-primary">Add to Cart</button>
-        </form>
+
+    <!-- Product Info -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h1 class="h2 fw-bold mb-3">{{ product.name }}</h1>
+
+                <div class="mb-4">
+                    <span class="h3 text-primary fw-bold">₹{{ product.price|floatformat:0|intcomma }}</span>
+                    {% if product.stock > 0 %}
+                    <span class="badge bg-success ms-2">
+                        <i class="bi bi-check-circle me-1"></i>In Stock
+                    </span>
+                    {% else %}
+                    <span class="badge bg-danger ms-2">
+                        <i class="bi bi-x-circle me-1"></i>Out of Stock
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if product.description %}
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2">Description</h6>
+                    <p class="text-muted">{{ product.description }}</p>
+                </div>
+                {% endif %}
+
+                <div class="mb-4">
+                    <h6 class="fw-bold mb-2">Category</h6>
+                    <a href="{% url 'store:category' product.category.slug %}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-tag me-1"></i>{{ product.category.name }}
+                    </a>
+                </div>
+
+                {% if product.stock > 0 %}
+                <form action="{% url 'cart:add' product.id %}" method="post" class="d-grid gap-2">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-cart-plus me-2"></i>Add to Cart
+                    </button>
+                </form>
+                {% else %}
+                <button class="btn btn-secondary btn-lg" disabled>
+                    <i class="bi bi-cart-x me-2"></i>Out of Stock
+                </button>
+                {% endif %}
+
+                {% if user.is_staff %}
+                <a href="{% url 'store:product_edit' product.pk %}" class="btn btn-warning mt-3">
+                    <i class="bi bi-pencil-square me-1"></i>Edit Product
+                </a>
+                {% endif %}
+
+                <div class="mt-4 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Product ID: {{ product.id }} | Added: {{ product.created_at|date:"M d, Y" }}
+                    </small>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

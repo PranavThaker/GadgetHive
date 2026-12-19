@@ -1,24 +1,156 @@
 {% extends "base.html" %}
 {% load humanize %}
 {% block content %}
-<h2 class="section-title">Order #{{ order.id }}</h2>
-<div class="card">
-    <table>
-        <tr>
-            <th>Product</th>
-            <th>Qty</th>
-            <th>Price</th>
-            <th>Line Total</th>
-        </tr>
-        {% for it in order.items.all %}
-        <tr>
-            <td>{{ it.product.name }}</td>
-            <td>{{ it.quantity }}</td>
-            <td>₹{{ it.price|floatformat:0|intcomma }}</td>
-            <td>₹{{ it.line_total|floatformat:0|intcomma }}</td>
-        </tr>
-        {% endfor %}
-    </table>
-    <p style="text-align:right"><strong>Total:</strong> ₹{{ order.total|floatformat:0|intcomma }}</p>
+<div class="row mb-4">
+    <div class="col-12">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'orders:list' %}" class="text-decoration-none">Orders</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">Order #{{ order.id }}</li>
+            </ol>
+        </nav>
+
+        <h1 class="h2 fw-bold mb-3">
+            <i class="bi bi-box me-2"></i>Order #{{ order.id }}
+        </h1>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-list-ul me-2"></i>Order Items
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                                <th>Line Total</th>
+                            </tr>
+                        </thead>
+    <table class="table table-dark table-striped align-middle">
+        <thead class="table-primary">
+            <tr>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Line Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for it in order.items.all %}
+            <tr>
+                <td>
+                    <div class="d-flex align-items-center">
+                        {% if it.product.image %}
+                        <img src="{{ it.product.image.url }}" alt="{{ it.product.name }}"
+                            class="rounded me-3" style="width: 50px; height: 50px; object-fit: cover;">
+                        {% else %}
+                        <div class="rounded bg-secondary text-white d-flex align-items-center justify-content-center me-3"
+                            style="width: 50px; height: 50px;">
+                            {{ it.product.name|slice:":1" }}
+                        </div>
+                        {% endif %}
+                        <div>
+                            <h6 class="mb-0 text-white">{{ it.product.name }}</h6>
+                            <small class="text-muted">{{ it.product.category.name }}</small>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <span class="badge bg-primary fs-6">{{ it.quantity }}</span>
+                </td>
+                <td class="fw-bold">₹{{ it.price|floatformat:0|intcomma }}</td>
+                <td class="fw-bold text-info">₹{{ it.line_total|floatformat:0|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="bi bi-info-circle me-2"></i>Order Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6 class="fw-bold mb-2">Order Status</h6>
+                    {% if order.status == 'pending' %}
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="bi bi-clock me-1"></i>Pending
+                    </span>
+                    {% elif order.status == 'processing' %}
+                    <span class="badge bg-info fs-6">
+                        <i class="bi bi-gear me-1"></i>Processing
+                    </span>
+                    {% elif order.status == 'completed' %}
+                    <span class="badge bg-success fs-6">
+                        <i class="bi bi-check-circle me-1"></i>Completed
+                    </span>
+                    {% elif order.status == 'cancelled' %}
+                    <span class="badge bg-danger fs-6">
+                        <i class="bi bi-x-circle me-1"></i>Cancelled
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary fs-6">{{ order.status|title }}</span>
+                    {% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-bold mb-2">Order Date</h6>
+                    <p class="text-muted mb-0">{{ order.created_at|date:"F d, Y" }}</p>
+                </div>
+
+                <div class="mb-3">
+                    <h6 class="fw-bold mb-2">Payment Method</h6>
+                    <p class="text-muted mb-0">{{ order.get_payment_method_display }}</p>
+                </div>
+
+                {% if order.status == 'pending' or order.status == 'processing' %}
+                <form action="{% url 'orders:cancel' order.pk %}" method="post"
+                    onsubmit="return confirm('Cancel this order?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">
+                        <i class="bi bi-x-circle me-1"></i>Cancel Order
+                    </button>
+                </form>
+                {% endif %}
+
+                <hr>
+
+                <div class="d-flex justify-content-between mb-2 text-light">
+                    <span>Subtotal:</span>
+                    <span class="fw-bold">₹{{ order.total|floatformat:0|intcomma }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-white">Shipping:</span>
+                    <span class="text-success">Free</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2 text-light">
+                    <span>Tax:</span>
+                    <span>₹0.00</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between">
+                    <span class="h5 mb-0 text-light">Total:</span>
+                    <span class="h5 mb-0 text-primary fw-bold">₹{{ order.total|floatformat:0|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
