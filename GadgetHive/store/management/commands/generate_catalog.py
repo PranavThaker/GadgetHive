@@ -15,7 +15,7 @@ from django.utils.text import slugify
 
 from store.models import Category, Product, ProductImage
 
-from ._catalog_art import COLORS, DRAWERS, render
+from ._catalog_art import COLORS, render
 from ._catalog_specs import build_specs
 
 PHONE_COLORS = ["Midnight Black", "Ocean Blue", "Titanium Grey", "Sunset Orange", "Lavender", "Forest Green", "Starlight White", "Coral Red"]

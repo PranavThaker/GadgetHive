@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -13,8 +13,6 @@ from .forms import ProductForm, ReviewForm
 from .models import Category, Product, ProductImage, Review, WishlistItem
 
 PAGE_SIZE = 12
-
-
 
 
 def _paginate(request, queryset):

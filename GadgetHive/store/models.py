@@ -19,7 +19,7 @@ class Category(models.Model):
 class Product(models.Model):
     category = models.ForeignKey(Category, related_name='products', on_delete=models.CASCADE)
     name = models.CharField(max_length=200)
-    slug = models.SlugField(unique=True)
+    slug = models.SlugField(max_length=100, unique=True)
     brand = models.CharField(max_length=100, blank=True, null=True, help_text="Company/brand name")
     description = models.TextField(blank=True, null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
@@ -63,11 +63,6 @@ class Product(models.Model):
     def is_low_stock(self):
         return 0 < self.stock <= settings.LOW_STOCK_THRESHOLD
 
-    @property
-    def is_in_stock(self):
-        """Check if product is in stock"""
-        return self.stock > 0
-    
     @property
     def stock_status(self):
         """Get stock status text"""

@@ -13,6 +13,7 @@ from django.conf import settings
 from store.models import Product
 from store.notifications import notify_low_stock
 from cart.models import CartItem
+from cart.utils import SESSION_KEY
 from users.models import UserProfile
 from dashboard.decorators import customers_only
 from .models import Order, OrderItem
@@ -34,7 +35,6 @@ def _render_checkout(request, items, total, profile, missing_address):
 @login_required
 @customers_only
 def checkout(request):
-
     items = list(CartItem.objects.filter(user=request.user).select_related("product", "product__category"))
     if not items:
         messages.warning(request, 'Your cart is empty! Please add some products before checkout.')
@@ -89,7 +89,7 @@ def checkout(request):
             order.total = order_total
             order.save(update_fields=["total"])
             CartItem.objects.filter(user=request.user).delete()
-            request.session["cart_count"] = 0
+            request.session[SESSION_KEY] = 0
             low = [p for p in products.values() if p.stock <= settings.LOW_STOCK_THRESHOLD]
             if low:
                 transaction.on_commit(lambda: notify_low_stock(low))

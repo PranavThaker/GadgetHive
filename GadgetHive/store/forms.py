@@ -1,4 +1,8 @@
+import json
+
 from django import forms
+from django.utils.text import slugify
+
 from .models import Product, Review
 
 class ProductForm(forms.ModelForm):
@@ -10,8 +14,7 @@ class ProductForm(forms.ModelForm):
         slug = self.cleaned_data.get("slug")
         if slug:
             return slug
-        from django.utils.text import slugify
-        base = slugify(self.cleaned_data.get("name") or self.data.get("name", "")) or "product"
+        base = (slugify(self.cleaned_data.get("name") or self.data.get("name", "")) or "product")[:90].strip("-")
         slug, n = base, 2
         while Product.objects.filter(slug=slug).exclude(pk=self.instance.pk).exists():
             slug, n = f"{base}-{n}", n + 1
@@ -37,7 +40,6 @@ class ProductForm(forms.ModelForm):
         self.fields["specifications"].widget.attrs.update({"rows": 6, "spellcheck": "false"})
         self.fields["specifications"].help_text = 'JSON, e.g. {"RAM": "8 GB", "Storage": "256 GB"}. Shown on the product page.'
         if self.instance and self.instance.pk:
-            import json
             self.initial["specifications"] = json.dumps(self.instance.specifications or {}, indent=2)
         for field_name, field in self.fields.items():
             if isinstance(field.widget, (forms.TextInput, forms.Textarea, forms.NumberInput, forms.URLInput, forms.EmailInput, forms.Select, forms.ClearableFileInput)):

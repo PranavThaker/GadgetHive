@@ -1,7 +1,8 @@
 venv/
 __pycache__/
 *.pyc
-db.sqlite3
+db.sqlite3*
 .env
 /staticfiles/
 media/
+data_dump.json

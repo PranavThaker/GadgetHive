@@ -31,7 +31,7 @@ GadgetHive/                      # repository root (requirements.txt, README.md)
 └── GadgetHive/                  # Django project directory (manage.py)
     ├── GadgetHive/              # settings, root URLconf, WSGI/ASGI
     ├── store/                   # categories, products, gallery images, reviews, wishlist
-    │   └── management/commands/ # seed_demo_data, add_more_products, generate_catalog
+    │   └── management/commands/ # generate_catalog
     ├── cart/                    # guest/user cart, context processor (cart count)
     ├── orders/                  # checkout, order history, cancellation
     ├── users/                   # register, login, profile, password reset
@@ -71,7 +71,6 @@ Open `http://127.0.0.1:8000/`.
 
 - `generate_catalog` grows the catalog to 500 products (`--total N` to change) across Mobiles, Laptops, Accessories, Cameras, Gaming and Smart Home. Each product gets a cover, 2–3 extra gallery images and type-appropriate specifications (phones, laptops, audio, cameras, consoles, smart-home devices and more; the values are plausible demo data, not real product specs). Images are procedurally generated SVG illustrations stored under `media/` (git-ignored), so re-run the command on each new machine. It is safe to re-run: existing products are kept.
 - `generate_orders` creates demo customers (`demo_*`, cannot log in) and ~1,700 historical orders over two years so the staff dashboard has data (`--orders`, `--days`, `--customers` to tune; `--reset` removes them). Stock is not changed.
-- `seed_demo_data` and `add_more_products` are the smaller original seeders.
 
 ### Tests
 

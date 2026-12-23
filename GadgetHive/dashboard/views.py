@@ -141,7 +141,7 @@ def home(request):
     if context is None:
         context = _build_dashboard(period)
         cache.set(key, context, DASHBOARD_CACHE_SECONDS)
-    return render(request, "dashboard/home.html", {**context, "refresh_seconds": DASHBOARD_CACHE_SECONDS})
+    return render(request, "dashboard/home.html", context)
 
 
 def _build_dashboard(period):
@@ -346,7 +346,6 @@ def order_detail(request, ref):
                 order.save(update_fields=["status"])
             messages.success(request, f"Order {order.reference} marked {order.get_status_display().lower()}.")
         return redirect("dashboard:order_detail", ref=order.reference)
-    order = get_object_or_404(Order.objects.select_related("user", "user__profile").prefetch_related("items__product"), reference=ref)
     return render(request, "dashboard/order_detail.html", {
         "section": "orders", "order": order, "statuses": Order.STATUS_CHOICES,
         "profile": getattr(order.user, "profile", None),

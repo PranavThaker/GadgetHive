@@ -6,5 +6,5 @@ from .models import UserProfile
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
-    if created:
+    if created and not kwargs.get("raw"):  # raw=True while loading fixtures (the profile is in the fixture)
         UserProfile.objects.get_or_create(user=instance)
